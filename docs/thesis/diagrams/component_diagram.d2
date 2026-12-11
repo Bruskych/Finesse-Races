@@ -1,0 +1,138 @@
+direction: down
+
+forge: "Minecraft Forge 1.20.1" {
+  style: {
+    fill: "#ffffff"
+    stroke: "#85aace"
+    stroke-width: 2
+  }
+
+  client: "Finesse Races - klientska časť" {
+    style: {
+      fill: "#f5faff"
+      stroke: "#475569"
+    }
+
+    client_events: "Klientske udalosti \n (HUD a efekty)" {
+      style.fill: "#ffffff"
+    }
+    assets: "Zdroje modifikácie \n (textúry, modely,\nobrázky)" {
+      style.fill: "#ffffff"
+    }
+    gui_json: "JSON definície \n (bloky a obsah GUI)" {
+      shape: page
+      style.fill: "#ffffff"
+    }
+    screen: "Obrazovka \n výberu rasy" {
+      style.fill: "#ffffff"
+    }
+
+    client_events -> screen: "stav GUI" {
+      style.stroke-dash: 3
+    }
+    assets -> screen: "načítanie"
+    gui_json -> screen: "definícia obsahu" {
+      style.stroke-dash: 3
+    }
+  }
+
+  remedy_core: "Remedy Core (API)" {
+    style: {
+      fill: "#f5faff"
+      stroke: "#85aace"
+    }
+
+    gui_api: "Vykresľovanie GUI \n a škálovanie" {
+      style.fill: "#ffffff"
+    }
+    helpers: "Pomocné nástroje \n na tvorbu obsahu \n (plánované)" {
+      style: {
+        fill: "#ffffff"
+        stroke-dash: 4
+      }
+    }
+  }
+
+  network: "Sieťová vrstva \n (klient - server)" {
+    style: {
+      fill: "#f5faff"
+      stroke: "#85aace"
+    }
+  }
+
+  server: "Finesse Races - serverová časť" {
+    style: {
+      fill: "#f5faff"
+      stroke: "#85aace"
+    }
+
+    content: "Doplnkový herný obsah \n (predmety, bloky,\nudalosti, štruktúry)" {
+      style.fill: "#ffffff"
+    }
+    race_core: "Jadro rás \n a stavy hráča" {
+      style.fill: "#ffffff"
+    }
+    mechanics: "Schopnosti, črty \n a úpravy hry" {
+      style.fill: "#ffffff"
+    }
+    starter_kits: "Štartovacie \n balíčky" {
+      style.fill: "#ffffff"
+    }
+    telemetry_client: "Komunikácia \n s telemetriou" {
+      style.fill: "#ffffff"
+    }
+
+    race_core -> mechanics: "pravidlá"
+    race_core -> content: "využíva / spúšťa"
+    race_core -> starter_kits: "pridelenie"
+    race_core <-> telemetry_client: "udalosti \n a rebríček"
+  }
+
+  nbt: "Údaje hráča" {
+    shape: cylinder
+    style: {
+      fill: "#f5faff"
+      stroke: "#85aace"
+    }
+  }
+
+  datapacks: "Dátové balíčky \n (JSON konfigurácia)" {
+    shape: page
+    style: {
+      fill: "#f5faff"
+      stroke: "#85aace"
+    }
+  }
+
+  client.screen -> remedy_core.gui_api: "využíva"
+  client.screen <-> network: "požiadavky, náhľady \n a rebríček rás (%)"
+  network <-> server.race_core: "validácia \n a synchronizácia"
+
+  server.race_core <-> nbt: "zvolená rasa"
+  server.starter_kits <-> nbt: "stav vydania"
+  server.starter_kits -> datapacks: "čítanie" {
+    style.stroke-dash: 3
+  }
+}
+
+telemetry: "Finesse Races Telemetry" {
+  style: {
+    fill: "#f5faff"
+    stroke: "#85aace"
+    stroke-width: 2
+  }
+
+  api: "REST API a výpočet \n rebríčka rás" {
+    style.fill: "#ffffff"
+  }
+  db: "Databáza" {
+    shape: cylinder
+    style.fill: "#ffffff"
+  }
+
+  api <-> db: "zápis a čítanie"
+}
+
+forge.server.telemetry_client <-> telemetry.api: "anonymizované dáta \n a podiel výberu rás" {
+  style.stroke-dash: 3
+}

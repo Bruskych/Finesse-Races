@@ -1,0 +1,4 @@
+style.fill: transparent
+
+d2 --pad=30 --scale=4 docs/thesis/diagrams/component_diagram.d2 docs/thesis/diagrams/component_diagram.png && \
+d2 --pad=30 --scale=4 docs/thesis/diagrams/sequence_diagram.d2 docs/thesis/diagrams/sequence_diagram.png

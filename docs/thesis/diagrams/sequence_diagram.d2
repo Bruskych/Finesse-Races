@@ -1,0 +1,49 @@
+shape: sequence_diagram
+
+classes: {
+  actor: {
+    style: {
+      fill: "#f5faff"
+      stroke: "#85aace"
+      font-size: 20
+    }
+  }
+  msg: {
+    style.font-size: 18
+  }
+  reply: {
+    style: {
+      font-size: 18
+      stroke-dash: 3
+    }
+  }
+}
+
+hrac: "Hráč" {
+  shape: person
+  width: 75
+  height: 85
+  class: actor
+}
+client: "Finesse Races\n(Klient)" { class: actor }
+server: "Finesse Races\n(Server)" { class: actor }
+telemetry: "Finesse Races\nTelemetry" { class: actor }
+
+hrac -> client: "Vstúpi do herného sveta" { class: msg }
+client -> server: "Pripojenie hráča" { class: msg }
+server -> server: "Aktivuje dočasnú ochranu" { class: msg }
+server -> telemetry: "Požiadavka na rebríček rás" { class: msg }
+telemetry -> server: "Podiel výberu rás (%)" { class: reply }
+server -> client: "Náhľady balíčkov a rebríček" { class: reply }
+client -> client: "Skryje HUD a vykreslí GUI\n(Remedy Core + zdroje)" { class: msg }
+client -> hrac: "Zobrazí obrazovku výberu" { class: reply }
+
+hrac -> client: "Zvolí a potvrdí rasu" { class: msg }
+client -> server: "Odošle zvolenú rasu" { class: msg }
+server -> server: "Overí požiadavku a uloží rasu" { class: msg }
+server -> server: "Nastaví črty, pridelí balíček\na zruší ochranu" { class: msg }
+
+server -> client: "Synchronizuje stav hráča" { class: reply }
+client -> hrac: "Zavrie GUI a obnoví HUD" { class: reply }
+server -> telemetry: "Anonymizovaná udalosť\n(asynchrónne)" { class: reply }
+telemetry -> telemetry: "Uloží záznam do databázy" { class: msg }
