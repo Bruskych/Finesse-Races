@@ -1,3 +1,7 @@
+# !!! Text je zastaraný !!!
+
+---
+
 # 1 Analýza súčasného stavu
 
 ## 1.1 Súťažné mechaniky vo videohrách

@@ -7,6 +7,10 @@
 
 ---
 
+# !!! Text je zastaraný !!!
+
+---
+
 ## Hlavné módy (závislosti potrebné pre fungovanie Finesse Races)
 
 - Remedy Core - API autora
