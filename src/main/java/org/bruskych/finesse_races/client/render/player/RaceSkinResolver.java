@@ -31,6 +31,8 @@ public final class RaceSkinResolver {
 
     // Per-player texture resolution cache, invalidated on race/skin/slim change or resource reload.
     private static final Map<UUID, CachedSkinEntry> PLAYER_CACHE = new HashMap<>();
+    // Caches resource existence checks to avoid repeated ResourceManager I/O; cleared on resource reload.
+    private static final Map<ResourceLocation, Boolean> RESOURCE_EXISTS_CACHE = new HashMap<>();
     // Tracks missing fallback locations already logged to prevent console spam.
     private static final Set<ResourceLocation> WARNED_MISSING = new HashSet<>();
 
@@ -46,6 +48,19 @@ public final class RaceSkinResolver {
             ResourceLocation legsTexture,
             ResourceLocation armsTexture
     ) {
+    }
+
+    /**
+     * Checks whether the given resource exists in the active resource packs, caching the result until the next resource reload.
+     */
+    private static boolean resourceExists(ResourceManager resourceManager, ResourceLocation location) {
+        Boolean cached = RESOURCE_EXISTS_CACHE.get(location);
+        if (cached != null) {
+            return cached;
+        }
+        boolean exists = resourceManager.getResource(location).isPresent();
+        RESOURCE_EXISTS_CACHE.put(location, exists);
+        return exists;
     }
 
     /**
@@ -122,7 +137,7 @@ public final class RaceSkinResolver {
                 FinesseRaces.MOD_ID,
                 TEXTURE_BASE_PATH + raceId + "/custom/" + uuidString + "/" + partName + ".png"
         );
-        if (resourceManager.getResource(playerSpecific).isPresent()) {
+        if (resourceExists(resourceManager, playerSpecific)) {
             return playerSpecific;
         }
 
@@ -132,7 +147,7 @@ public final class RaceSkinResolver {
                     FinesseRaces.MOD_ID,
                     TEXTURE_BASE_PATH + raceId + "/vanilla/" + vanillaSkinName + "/" + partName + ".png"
             );
-            if (resourceManager.getResource(vanillaMatched).isPresent()) {
+            if (resourceExists(resourceManager, vanillaMatched)) {
                 return vanillaMatched;
             }
         }
@@ -142,7 +157,7 @@ public final class RaceSkinResolver {
                 FinesseRaces.MOD_ID,
                 TEXTURE_BASE_PATH + raceId + "/default/" + partName + ".png"
         );
-        if (resourceManager.getResource(defaultFallback).isPresent()) {
+        if (resourceExists(resourceManager, defaultFallback)) {
             return defaultFallback;
         }
 
@@ -186,5 +201,6 @@ public final class RaceSkinResolver {
     public static void clearCache() {
         PLAYER_CACHE.clear();
         WARNED_MISSING.clear();
+        RESOURCE_EXISTS_CACHE.clear();
     }
 }

@@ -62,6 +62,13 @@ public class PlayerConditionHandler {
 
 
     /**
+     * Checks if the player is currently flagged as selecting a race.
+     */
+    public static boolean isExplicitlySelecting(Player player) {
+        return SELECTING_RACE_PLAYERS.contains(player.getUUID());
+    }
+
+    /**
      * Sets the "selecting race" state for the player.
      */
     public static void setSelectingRace(Player player, boolean selecting) {

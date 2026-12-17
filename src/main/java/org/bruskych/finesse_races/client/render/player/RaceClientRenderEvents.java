@@ -35,13 +35,14 @@ public final class RaceClientRenderEvents {
     }
 
     /**
-     * Clears cached limb meshes and resolved skin textures when resource packs are reloaded (F3 + T).
+     * Clears cached limb meshes, arm transforms, and resolved skin textures when resource packs are reloaded (F3 + T).
      */
     @SubscribeEvent
     public static void onRegisterReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> {
             RaceSkinResolver.clearCache();
             RaceModelCache.clearCache();
+            ArmTransformCalculator.clearCache();
         });
     }
 }

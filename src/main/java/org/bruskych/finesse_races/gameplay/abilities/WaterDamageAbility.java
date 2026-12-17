@@ -4,7 +4,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.item.Item;
@@ -46,18 +45,21 @@ public class WaterDamageAbility implements RaceAbility, IItemUseModifier, IPotio
     public void onTick(Player player) {
         if (PlayerConditionHandler.isDrown(player)) return;
 
-        DamageSource waterSource = FineDamageSources
-                .create(player.level(), FineDamageTypes.ENDERIAN_WATER_DAMAGE);
-
         if (PlayerConditionHandler.isUnderWater(player)) {
             // Check every 15 ticks (0.75 seconds)
-            if (player.tickCount % 15 == 0) player.hurt(waterSource, fullDamage);
+            if (player.tickCount % 15 == 0) {
+                player.hurt(FineDamageSources.create(player.level(), FineDamageTypes.ENDERIAN_WATER_DAMAGE), fullDamage);
+            }
         } else if (PlayerConditionHandler.isWater(player)) {
             // Check every 20 ticks (1 second)
-            if (player.tickCount % 20 == 0) player.hurt(waterSource, partialDamage);
+            if (player.tickCount % 20 == 0) {
+                player.hurt(FineDamageSources.create(player.level(), FineDamageTypes.ENDERIAN_WATER_DAMAGE), partialDamage);
+            }
         } else if (PlayerConditionHandler.isRain(player)) {
             // Check every 30 ticks (1.5 second)
-            if (player.tickCount % 30 == 0) player.hurt(waterSource, partialDamage);
+            if (player.tickCount % 30 == 0) {
+                player.hurt(FineDamageSources.create(player.level(), FineDamageTypes.ENDERIAN_WATER_DAMAGE), partialDamage);
+            }
         }
     }
 

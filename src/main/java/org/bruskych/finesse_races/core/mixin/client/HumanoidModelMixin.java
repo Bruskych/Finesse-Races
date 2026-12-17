@@ -37,6 +37,8 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
     @Shadow @Final public ModelPart rightLeg;
     @Shadow @Final public ModelPart leftLeg;
 
+    @Unique private boolean finesseRaces$poseModified = false;
+
     /**
      * Resets all base parts before vanilla animation runs so scale and offset changes
      * never leak between players sharing the same {@link PlayerModel} instance.
@@ -51,7 +53,7 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
             float headPitch,
             CallbackInfo callbackInfo
     ) {
-        if (!((Object) this instanceof PlayerModel<?>)) {
+        if (!this.finesseRaces$poseModified || !((Object) this instanceof PlayerModel<?>)) {
             return;
         }
 
@@ -62,6 +64,7 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
         this.leftArm.resetPose();
         this.rightLeg.resetPose();
         this.leftLeg.resetPose();
+        this.finesseRaces$poseModified = false;
     }
 
     /**
@@ -95,6 +98,7 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
         if (!profile.hasVisualModifications()) {
             return;
         }
+        this.finesseRaces$poseModified = true;
 
         boolean slim = player instanceof AbstractClientPlayer clientPlayer
                 && "slim".equals(clientPlayer.getModelName());

@@ -31,6 +31,13 @@ public class TelemetryManager {
             .connectTimeout(Duration.ofSeconds(5))
             .build();
 
+    // Dynamic mod version from Forge environment
+    private static final String MOD_VERSION = ModList
+            .get()
+            .getModContainerById(FinesseRaces.MOD_ID)
+            .map(container -> container.getModInfo().getVersion().toString())
+            .orElse("unknown");
+
     /**
      * Collects and sends a specific telemetry event to the backend.
      * Executes asynchronously to avoid blocking the main server thread.
@@ -55,13 +62,6 @@ public class TelemetryManager {
             AbstractRace currentRace = RaceManager.getRaceOfPlayer(player);
             String raceId = currentRace != null ? currentRace.getId() : "none";
 
-            // Dynamic mod version from Forge environment
-            String version = ModList
-                    .get()
-                    .getModContainerById(FinesseRaces.MOD_ID)
-                    .map(container -> container.getModInfo().getVersion().toString())
-                    .orElse("unknown");
-
             // Build the JSON payload
             JsonObject json = new JsonObject();
             json.addProperty("playerHash", hashUUID(player.getStringUUID()));
@@ -69,7 +69,7 @@ public class TelemetryManager {
             json.addProperty("eventType", eventType);
             json.addProperty("raceId", raceId);
             json.addProperty("extraData", extraData);
-            json.addProperty("modVersion", version);
+            json.addProperty("modVersion", MOD_VERSION);
             json.addProperty("isDedicated", player.server.isDedicatedServer());
 
             // Prepare POST request with auth header

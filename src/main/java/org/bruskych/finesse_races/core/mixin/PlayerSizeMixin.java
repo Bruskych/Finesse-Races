@@ -35,12 +35,7 @@ public abstract class PlayerSizeMixin {
         EntityDimensions customDimensions = race.getDimensionsProfile().getDimensions(pose);
 
         if (pose == Pose.STANDING && SeatedDimensionsCalculator.isSeated(player)) {
-            float width = (customDimensions != null)
-                    ? customDimensions.width
-                    : callbackInfo.getReturnValue().width;
-            callbackInfo.setReturnValue(
-                    SeatedDimensionsCalculator.computeSeatedDimensions(race.getAppearanceProfile(), width)
-            );
+            callbackInfo.setReturnValue(race.getSeatedDimensions());
             return;
         }
 
@@ -61,9 +56,7 @@ public abstract class PlayerSizeMixin {
         }
 
         if (pose == Pose.STANDING && SeatedDimensionsCalculator.isSeated(player)) {
-            callbackInfo.setReturnValue(
-                    SeatedDimensionsCalculator.computeSeatedEyeHeight(race.getAppearanceProfile(), dimensions)
-            );
+            callbackInfo.setReturnValue(race.getSeatedEyeHeight());
             return;
         }
 

@@ -70,7 +70,7 @@ public class FRServerEvents {
                 serverPlayer.getPersistentData().putBoolean(StarterKitHandler.NBT_STARTER_KIT_GIVEN, true);
                 RaceAttributeManager.applyRaceAttributes(serverPlayer, race);
                 serverPlayer.refreshDimensions();
-                FRNetwork.sendToAll(new SyncPlayerRaceS2CPacket(serverPlayer.getUUID(), race.getId()));
+                FRNetwork.sendToTrackingAndSelf(new SyncPlayerRaceS2CPacket(serverPlayer.getUUID(), race.getId()), serverPlayer);
             } else {
                 // Set the selecting state explicitly when forcing the screen open on join
                 PlayerConditionHandler.setSelectingRace(serverPlayer, true);
@@ -101,7 +101,7 @@ public class FRServerEvents {
             AbstractRace race = RaceManager.getRaceOfPlayer(serverPlayer);
             if (race != null) {
                 serverPlayer.refreshDimensions();
-                FRNetwork.sendToAll(new SyncPlayerRaceS2CPacket(serverPlayer.getUUID(), race.getId()));
+                FRNetwork.sendToTrackingAndSelf(new SyncPlayerRaceS2CPacket(serverPlayer.getUUID(), race.getId()), serverPlayer);
             }
         }
     }
@@ -116,7 +116,7 @@ public class FRServerEvents {
             serverPlayer.refreshDimensions();
             AbstractRace race = RaceManager.getRaceOfPlayer(serverPlayer);
             if (race != null) {
-                FRNetwork.sendToAll(new SyncPlayerRaceS2CPacket(serverPlayer.getUUID(), race.getId()));
+                FRNetwork.sendToTrackingAndSelf(new SyncPlayerRaceS2CPacket(serverPlayer.getUUID(), race.getId()), serverPlayer);
             }
         }
     }
@@ -163,7 +163,7 @@ public class FRServerEvents {
         Player player = event.player;
         AbstractRace currentRace = RaceManager.getRaceOfPlayer(player);
 
-        if (currentRace == null || PlayerConditionHandler.isSelectingRace(player)) {
+        if (currentRace == null || PlayerConditionHandler.isExplicitlySelecting(player)) {
             player.setAirSupply(player.getMaxAirSupply());
             if (player.isOnFire()) {
                 player.clearFire();

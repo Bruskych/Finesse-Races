@@ -33,6 +33,26 @@ public final class ArmTransformCalculator {
     private static final float FP_MAX_WRIST_EXTEND_PX = 2.5F;
     private static final float FP_MAX_WRIST_RETRACT_PX = 2.0F;
 
+    /**
+     * Cached first-person arm transforms for both arms in item-locked and empty-hand states.
+     */
+    private record FirstPersonCacheEntry(
+            FirstPersonArmTransform rightLocked,
+            FirstPersonArmTransform rightUnlocked,
+            FirstPersonArmTransform leftLocked,
+            FirstPersonArmTransform leftUnlocked
+    ) {
+        FirstPersonArmTransform get(boolean isRightArm, boolean locked) {
+            if (isRightArm) return locked ? rightLocked : rightUnlocked;
+            return locked ? leftLocked : leftUnlocked;
+        }
+    }
+
+    // Per-profile caches for first-person hand transforms (wide 4px / slim 3px arms).
+    private static final Map<PlayerAppearanceProfile, FirstPersonCacheEntry> WIDE_FP_CACHE = new IdentityHashMap<>();
+    private static final Map<PlayerAppearanceProfile, FirstPersonCacheEntry> SLIM_FP_CACHE = new IdentityHashMap<>();
+
+    // Per-profile caches for third-person held item transforms (wide 4px / slim 3px arms).
     private static final Map<PlayerAppearanceProfile, HeldItemTransforms> WIDE_ITEM_CACHE = new IdentityHashMap<>();
     private static final Map<PlayerAppearanceProfile, HeldItemTransforms> SLIM_ITEM_CACHE = new IdentityHashMap<>();
 
@@ -160,11 +180,13 @@ public final class ArmTransformCalculator {
     }
 
     /**
-     * Clears all cached third-person held item transforms (e.g., on resource reload).
+     * Clears all cached third-person and first-person arm transforms (e.g., on resource reload).
      */
     public static void clearCache() {
         WIDE_ITEM_CACHE.clear();
         SLIM_ITEM_CACHE.clear();
+        WIDE_FP_CACHE.clear();
+        SLIM_FP_CACHE.clear();
     }
 
     /**
@@ -214,10 +236,8 @@ public final class ArmTransformCalculator {
     }
 
     /**
-     * Calculates the first-person arm Y-axis offset and (for non-replaced arms) scale factors.
-     * Locks the wrist to the exact vanilla grip point whenever holding an item or two-handed map
-     * (preserving compatibility with maps and first-person item mods), and applies a smooth
-     * elbow/wrist length split when empty-handed.
+     * Returns the cached first-person arm transform for the given player, arm side, and grip state,
+     * lazily building all four arm/grip variants once per {@link PlayerAppearanceProfile} and model type.
      *
      * @param player     the local client player whose arm is being rendered
      * @param profile    the player's active race appearance profile
@@ -230,9 +250,45 @@ public final class ArmTransformCalculator {
             boolean isRightArm,
             boolean slim
     ) {
+        if (!profile.hasVisualModifications()) {
+            return FirstPersonArmTransform.IDENTITY;
+        }
+
+        Map<PlayerAppearanceProfile, FirstPersonCacheEntry> cache = slim ? SLIM_FP_CACHE : WIDE_FP_CACHE;
+        FirstPersonCacheEntry entry = cache.get(profile);
+        if (entry == null) {
+            entry = new FirstPersonCacheEntry(
+                    buildFirstPersonArm(profile, true, slim, true),
+                    buildFirstPersonArm(profile, true, slim, false),
+                    buildFirstPersonArm(profile, false, slim, true),
+                    buildFirstPersonArm(profile, false, slim, false)
+            );
+            cache.put(profile, entry);
+        }
+
+        boolean lockToWrist = shouldLockToVanillaWrist(player, isRightArm);
+        return entry.get(isRightArm, lockToWrist);
+    }
+
+    /**
+     * Builds the first-person arm Y-axis offset and (for non-replaced arms) scale factors.
+     * Locks the wrist to the vanilla grip point when holding an item or map, and applies a
+     * smooth elbow/wrist length split when empty-handed.
+     *
+     * @param profile     the race appearance profile defining arm dimensions
+     * @param isRightArm  {@code true} for the right arm, {@code false} for the left arm
+     * @param slim        {@code true} for the slim (3px) arm model, {@code false} for classic (4px)
+     * @param lockToWrist {@code true} to lock the wrist to the vanilla grip point (item/map held),
+     *                    {@code false} to apply the smooth empty-hand shift
+     */
+    private static FirstPersonArmTransform buildFirstPersonArm(
+            PlayerAppearanceProfile profile,
+            boolean isRightArm,
+            boolean slim,
+            boolean lockToWrist
+    ) {
         PlayerBodyPart bodyPart = isRightArm ? PlayerBodyPart.RIGHT_ARM : PlayerBodyPart.LEFT_ARM;
         PlayerLimbProfile armProfile = profile.getPart(bodyPart);
-
         if (!armProfile.isModified()) {
             return FirstPersonArmTransform.IDENTITY;
         }
@@ -240,14 +296,11 @@ public final class ArmTransformCalculator {
         float baseWidth = slim ? 3.0F : 4.0F;
         float actualHeight = PlayerLimbProfile.computeDimension(BASE_ARM_HEIGHT, armProfile.getLengthDelta());
         float effectiveLengthDelta = actualHeight - BASE_ARM_HEIGHT;
-
-        boolean lockToWrist = shouldLockToVanillaWrist(player, isRightArm);
         float desiredWristShift = lockToWrist ? 0.0F : computeSmoothWristShift(effectiveLengthDelta);
 
         if (profile.replacesArms()) {
             // Custom arm bottom sits at (VANILLA_WRIST_Y + effectiveLengthDelta)
-            float offsetYPixels = desiredWristShift - effectiveLengthDelta;
-            return new FirstPersonArmTransform(offsetYPixels, 1.0F, 1.0F, 1.0F);
+            return new FirstPersonArmTransform(desiredWristShift - effectiveLengthDelta, 1.0F, 1.0F, 1.0F);
         }
 
         float sx = PlayerLimbProfile.computeScale(baseWidth, armProfile.getWidthDelta());

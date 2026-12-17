@@ -1,5 +1,6 @@
 package org.bruskych.finesse_races.gameplay.races.core;
 
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
 import org.bruskych.finesse_races.common.network.FRNetwork;
@@ -22,8 +23,9 @@ public class RaceManager {
     // Stores all existing races in the mod
     private static final Map<String, AbstractRace> RACES = new HashMap<>();
 
-    // Stores races only for players currently online on the server
-    private static final Map<UUID, AbstractRace> ACTIVE_PLAYERS = new ConcurrentHashMap<>();
+    // Stores races only for players currently online (server / client)
+    private static final Map<UUID, AbstractRace> SERVER_ACTIVE_PLAYERS = new ConcurrentHashMap<>();
+    private static final Map<UUID, AbstractRace> CLIENT_ACTIVE_PLAYERS = new ConcurrentHashMap<>();
 
     // Triggered once at startup (registers all available races)
     static {
@@ -62,7 +64,9 @@ public class RaceManager {
     public static AbstractRace getRaceOfPlayer(Player player) {
         if (player == null) return null;
         UUID uuid = player.getUUID();
-        return uuid != null ? ACTIVE_PLAYERS.get(uuid) : null;
+        if (uuid == null) return null;
+        boolean isClient = player.level() != null && player.level().isClientSide();
+        return (isClient ? CLIENT_ACTIVE_PLAYERS : SERVER_ACTIVE_PLAYERS).get(uuid);
     }
 
     // Loads a player's saved race from persistent NBT data into the active cache.
@@ -71,7 +75,7 @@ public class RaceManager {
         if (!raceId.isEmpty()) {
             AbstractRace race = getRace(raceId);
             if (race != null) {
-                ACTIVE_PLAYERS.put(player.getUUID(), race);
+                SERVER_ACTIVE_PLAYERS.put(player.getUUID(), race);
                 player.refreshDimensions();
             }
         }
@@ -79,28 +83,33 @@ public class RaceManager {
 
     // Called when a player leaves the server (frees up memory)
     public static void unloadPlayerRace(Player player) {
-        ACTIVE_PLAYERS.remove(player.getUUID());
+        SERVER_ACTIVE_PLAYERS.remove(player.getUUID());
+    }
+
+    // Removes a remote player's cached race on the client when they leave the level
+    public static void removeClientPlayer(UUID playerUUID) {
+        if (playerUUID != null) {
+            CLIENT_ACTIVE_PLAYERS.remove(playerUUID);
+        }
     }
 
     // Sets or updates a player's race in-game (Server-side)
     public static void setPlayerRace(Player player, AbstractRace race) {
         if (race != null) {
             player.getPersistentData().putString("finesse_race_id", race.getId());
-            ACTIVE_PLAYERS.put(player.getUUID(), race);
+            SERVER_ACTIVE_PLAYERS.put(player.getUUID(), race);
             RaceAttributeManager.applyRaceAttributes(player, race);
             player.refreshDimensions();
-
-            if (!player.level().isClientSide()) {
-                FRNetwork.sendToAll(new SyncPlayerRaceS2CPacket(player.getUUID(), race.getId()));
+            if (player instanceof ServerPlayer serverPlayer) {
+                FRNetwork.sendToTrackingAndSelf(new SyncPlayerRaceS2CPacket(serverPlayer.getUUID(), race.getId()), serverPlayer);
             }
         } else {
             player.getPersistentData().remove("finesse_race_id");
-            ACTIVE_PLAYERS.remove(player.getUUID());
+            SERVER_ACTIVE_PLAYERS.remove(player.getUUID());
             RaceAttributeManager.clearRaceAttributes(player);
             player.refreshDimensions();
-
-            if (!player.level().isClientSide()) {
-                FRNetwork.sendToAll(new SyncPlayerRaceS2CPacket(player.getUUID(), "none"));
+            if (player instanceof ServerPlayer serverPlayer) {
+                FRNetwork.sendToTrackingAndSelf(new SyncPlayerRaceS2CPacket(serverPlayer.getUUID(), "none"), serverPlayer);
             }
         }
     }
@@ -109,9 +118,9 @@ public class RaceManager {
     public static void setClientPlayerRace(UUID playerUUID, Player player, AbstractRace race) {
         if (playerUUID == null) return;
         if (race != null) {
-            ACTIVE_PLAYERS.put(playerUUID, race);
+            CLIENT_ACTIVE_PLAYERS.put(playerUUID, race);
         } else {
-            ACTIVE_PLAYERS.remove(playerUUID);
+            CLIENT_ACTIVE_PLAYERS.remove(playerUUID);
         }
         if (player != null) {
             player.refreshDimensions();
@@ -120,6 +129,11 @@ public class RaceManager {
 
     // Clears stale race cache on the client when disconnecting from a server or world
     public static void clearCache() {
-        ACTIVE_PLAYERS.clear();
+        CLIENT_ACTIVE_PLAYERS.clear();
+    }
+
+    // Clears all cached server-side player races when the server stops
+    public static void clearServerCache() {
+        SERVER_ACTIVE_PLAYERS.clear();
     }
 }

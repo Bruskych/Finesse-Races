@@ -32,6 +32,14 @@ public class FRNetwork {
     }
 
     /**
+     * Sends a packet to the given player and to all nearby players who can currently see them.
+     * Avoids wasting network traffic on players in other dimensions or far away.
+     */
+    public static <MSG> void sendToTrackingAndSelf(MSG message, ServerPlayer player) {
+        INSTANCE.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), message);
+    }
+
+    /**
      * Creates the network channel and registers all mod packets.
      */
     public static void register() {

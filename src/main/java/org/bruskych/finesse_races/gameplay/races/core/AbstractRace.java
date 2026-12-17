@@ -3,15 +3,17 @@ package org.bruskych.finesse_races.gameplay.races.core;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
 
 import org.bruskych.finesse_races.gameplay.abilities.modifiers.*;
 import org.bruskych.finesse_races.gameplay.races.appearance.PlayerAppearanceProfile;
 import org.bruskych.finesse_races.gameplay.traits.modifiers.*;
 import org.bruskych.finesse_races.gameplay.core.RaceFeature;
 import org.bruskych.finesse_races.gameplay.abilities.core.RaceAbility;
-import org.bruskych.finesse_races.gameplay.conditions.PlayerConditionHandler;
 import org.bruskych.finesse_races.gameplay.starter.RaceStarterKit;
 import org.bruskych.finesse_races.gameplay.traits.core.RaceTrait;
+import org.bruskych.finesse_races.gameplay.races.appearance.SeatedDimensionsCalculator;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -57,6 +59,8 @@ public abstract class AbstractRace {
 
     // Precomputed hitbox and camera profile (defaults to vanilla behavior)
     private PlayerDimensionsProfile dimensionsProfile = PlayerDimensionsProfile.EMPTY;
+    private EntityDimensions seatedDimensions = EntityDimensions.scalable(0.6F, 1.8F);
+    private float seatedEyeHeight = 1.62F;
 
     /**
      * Initializes the event listener caches.
@@ -115,6 +119,12 @@ public abstract class AbstractRace {
                 hasSizeModifier = true;
             }
         }
+
+        EntityDimensions standingCustom = this.dimensionsProfile.getDimensions(Pose.STANDING);
+        float standingWidth = (standingCustom != null) ? standingCustom.width : 0.6F;
+        PlayerAppearanceProfile appearance = getAppearanceProfile();
+        this.seatedDimensions = SeatedDimensionsCalculator.computeSeatedDimensions(appearance, standingWidth);
+        this.seatedEyeHeight = SeatedDimensionsCalculator.computeSeatedEyeHeight(appearance, this.seatedDimensions);
     }
 
     /**
@@ -159,6 +169,8 @@ public abstract class AbstractRace {
 
     // Returns the precomputed hitbox and eye height profile for this race.
     public PlayerDimensionsProfile getDimensionsProfile() { return this.dimensionsProfile; }
+    public EntityDimensions getSeatedDimensions() { return this.seatedDimensions; }
+    public float getSeatedEyeHeight() { return this.seatedEyeHeight; }
 
     // Returns the visual appearance profile (custom limb geometry, textures, and armor fitting) for this race.
     public PlayerAppearanceProfile getAppearanceProfile() { return PlayerAppearanceProfile.EMPTY; }
@@ -277,9 +289,6 @@ public abstract class AbstractRace {
 
     // Main logic method called every tick
     public void onPlayerTick(Player player) {
-        if (PlayerConditionHandler.isSelectingRace(player)) {
-            return;
-        }
         if (!this.tickModifiers.isEmpty()) {
             for (ITickModifier modifier : this.tickModifiers) {
                 modifier.onTick(player);

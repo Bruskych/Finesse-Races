@@ -12,6 +12,7 @@ import net.minecraftforge.fml.common.Mod;
 import org.bruskych.finesse_races.client.gui.screens.RaceSelectionScreen;
 import org.bruskych.finesse_races.client.render.player.RaceSkinResolver;
 import org.bruskych.finesse_races.core.FinesseRaces;
+import org.bruskych.finesse_races.gameplay.races.core.RaceManager;
 
 /**
  * Handles strictly client-side Forge events.
@@ -33,13 +34,17 @@ public class FRClientEvents {
     }
 
     /**
-     * Evicts a player's cached race limb textures when they leave the client level
-     * (e.g., disconnect or move out of tracking range), preventing unbounded cache growth.
+     * Cleans up cached textures and race data when a player leaves the client world
+     * (e.g., disconnects or walks out of render distance), preventing memory from growing over time.
      */
     @SubscribeEvent
     public static void onEntityLeaveLevel(EntityLeaveLevelEvent event) {
         if (event.getLevel().isClientSide() && event.getEntity() instanceof Player player) {
             RaceSkinResolver.removePlayer(player.getUUID());
+            // Keep our own cached race when changing dimensions; only evict other players
+            if (player != Minecraft.getInstance().player) {
+                RaceManager.removeClientPlayer(player.getUUID());
+            }
         }
     }
 

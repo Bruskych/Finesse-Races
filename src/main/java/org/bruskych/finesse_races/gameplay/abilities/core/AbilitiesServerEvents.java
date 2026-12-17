@@ -14,6 +14,7 @@ import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.EntityTeleportEvent;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.event.entity.living.*;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -34,6 +35,27 @@ public class AbilitiesServerEvents {
 
     // If a pearl is destroyed by the world, it gets garbage collected automatically
     private static final Set<ThrownEnderpearl> EVAPORATING_PEARLS = Collections.newSetFromMap(new WeakHashMap<>());
+
+    // Reusable particle option for ender pearls shattering in fluids (avoids allocating a new ItemStack each time)
+    private static ItemParticleOption pearlBreakParticle;
+
+    // Lazy import variable
+    private static ItemParticleOption getPearlBreakParticle() {
+        if (pearlBreakParticle == null) {
+            pearlBreakParticle = new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.ENDER_PEARL));
+        }
+        return pearlBreakParticle;
+    }
+
+    /**
+     * Clears server-side runtime caches when the server shuts down
+     * so stale data never carries over between worlds.
+     */
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        EVAPORATING_PEARLS.clear();
+        RaceManager.clearServerCache();
+    }
 
     /**
      * Intercepts incoming damage for players.
@@ -268,7 +290,7 @@ public class AbilitiesServerEvents {
 
                     // PARTICLES
                     serverLevel.sendParticles(
-                            new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.ENDER_PEARL)),
+                            getPearlBreakParticle(),
                             pearl.getX(), pearl.getY() + 0.5D, pearl.getZ(),
                             15,
                             0.25D, 0.25D, 0.25D,
