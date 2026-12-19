@@ -159,9 +159,44 @@ public final class PlayerDimensionsProfile {
 
         /**
          * Finalizes and returns an immutable {@link PlayerDimensionsProfile}.
+         * Automatically ensures compact poses ({@code SWIMMING}, {@code FALL_FLYING}, {@code SPIN_ATTACK})
+         * are never wider or taller than {@code STANDING}/{@code CROUCHING}, so vanilla
+         * {@code Player#updatePlayerPose} never blocks crouching near walls or low ceilings.
          */
         public PlayerDimensionsProfile build() {
+            EntityDimensions standing = this.dimensions[Pose.STANDING.ordinal()];
+            EntityDimensions crouching = this.dimensions[Pose.CROUCHING.ordinal()];
+
+            float minWidth = 0.6F;
+            float minHeight = 0.6F;
+
+            if (standing != null) {
+                minWidth = Math.min(minWidth, standing.width);
+                minHeight = Math.min(minHeight, standing.height);
+            }
+            if (crouching != null) {
+                minWidth = Math.min(minWidth, crouching.width);
+                minHeight = Math.min(minHeight, crouching.height);
+            }
+
+            // If the race is narrower or shorter than vanilla's 0.6x0.6 crawl box, shrink compact poses to match
+            if (minWidth < 0.6F || minHeight < 0.6F) {
+                ensureCompactPoseFits(Pose.SWIMMING, minWidth, minHeight);
+                ensureCompactPoseFits(Pose.FALL_FLYING, minWidth, minHeight);
+                ensureCompactPoseFits(Pose.SPIN_ATTACK, minWidth, minHeight);
+            }
+
             return new PlayerDimensionsProfile(this);
+        }
+
+        /**
+         * Shrinks an unconfigured compact pose so it fits within the race's standing/crouching bounds.
+         */
+        private void ensureCompactPoseFits(Pose pose, float maxWidth, float maxHeight) {
+            int index = pose.ordinal();
+            if (this.dimensions[index] == null) {
+                this.dimensions[index] = EntityDimensions.scalable(maxWidth, maxHeight);
+            }
         }
 
         /**
