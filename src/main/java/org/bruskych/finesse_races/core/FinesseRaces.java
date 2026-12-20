@@ -11,6 +11,7 @@ import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.config.ModConfig;
 
 import org.bruskych.finesse_races.common.network.FRNetwork;
+import org.bruskych.finesse_races.core.init.FineParticles;
 import org.bruskych.finesse_races.core.init.FineSounds;
 import org.bruskych.finesse_races.core.init.CreativeTabsInit;
 import org.bruskych.finesse_races.core.init.ItemsInit;
@@ -35,6 +36,7 @@ public class FinesseRaces {
 
         // Register sounds, items and other
         FineSounds.register(bus);
+        FineParticles.register(bus);
         ItemsInit.register(bus);
         CreativeTabsInit.register(bus);
 

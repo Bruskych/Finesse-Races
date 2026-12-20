@@ -5,6 +5,7 @@ import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Pose;
 
+import org.bruskych.finesse_races.core.init.FineParticles;
 import org.bruskych.finesse_races.gameplay.races.appearance.PlayerAppearanceProfile;
 import org.bruskych.finesse_races.gameplay.races.core.PlayerDimensionsProfile;
 import org.bruskych.finesse_races.gameplay.abilities.EnderKinshipAbility;
@@ -13,11 +14,15 @@ import org.bruskych.finesse_races.gameplay.abilities.WaterDamageAbility;
 import org.bruskych.finesse_races.gameplay.abilities.core.RaceAbility;
 import org.bruskych.finesse_races.gameplay.abilities.EnderPearlMasteryAbility;
 import org.bruskych.finesse_races.gameplay.races.core.AbstractRace;
+import org.bruskych.finesse_races.gameplay.races.particles.ParticleEmitterConfig;
+import org.bruskych.finesse_races.gameplay.races.particles.ParticlePatternType;
+import org.bruskych.finesse_races.gameplay.races.particles.RaceParticleProfile;
 import org.bruskych.finesse_races.gameplay.traits.*;
 import org.bruskych.finesse_races.gameplay.traits.core.RaceTrait;
 
 public class EnderianRace extends AbstractRace {
 
+    // HITBOX
     private static final PlayerDimensionsProfile DIMENSIONS = PlayerDimensionsProfile.builder()
             .addToVanilla(Pose.STANDING, -0.1F, 0.5F)
             .addToVanilla(Pose.CROUCHING, -0.1F, 0.5F)
@@ -26,6 +31,7 @@ public class EnderianRace extends AbstractRace {
             .eyeHeightOffset(Pose.CROUCHING, 0.5F)
             .build();
 
+    // SIZE
     private static final PlayerAppearanceProfile APPEARANCE = PlayerAppearanceProfile.builder()
             .arms(4.0F, 0.0F, 0.0F).replaceArms(true)
             .legs(8.0F, 0.0F, 0.0F).replaceLegs(true)
@@ -36,10 +42,24 @@ public class EnderianRace extends AbstractRace {
         return APPEARANCE;
     }
 
-    public EnderianRace() {
-        super(4, 2, 53, 34);
+    // PARTICLES
+    private static final RaceParticleProfile PARTICLES = RaceParticleProfile.builder()
+            .add(ParticleEmitterConfig.builder(ParticlePatternType.LEVITATE, FineParticles.ENDER_SPARK)
+                    .interval(8)
+                    .count(1)
+                    .chance(0.75F)
+                    .radius(0.35D)
+                    .speed(0.075D)
+                    .hideInFirstPerson(true)
+                    .build())
+            .build();
+
+    @Override
+    public RaceParticleProfile getParticleProfile() {
+        return PARTICLES;
     }
 
+    // ABILITIES
     private final List<RaceAbility> abilities = List.of(
             new EnderKinshipAbility(),
             new WaterDamageAbility(1.0F, 2.0F),
@@ -47,6 +67,7 @@ public class EnderianRace extends AbstractRace {
             new EnderPearlMasteryAbility(1.5F, true, true)
     );
 
+    // ATTRIBUTES
     private final List<RaceTrait> traits = List.of(
             new StepHeightTrait(0.35D, "+0.35"),
             new BlockReachTrait(1.5D, "+1.5"),
@@ -60,6 +81,10 @@ public class EnderianRace extends AbstractRace {
             // Only for UI
             new EntitySizeTrait(DIMENSIONS, 0.5F, "+0.5")
     );
+
+    public EnderianRace() {
+        super(4, 2, 53, 34);
+    }
 
     @Override
     public String getId() {

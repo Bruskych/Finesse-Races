@@ -1208,6 +1208,29 @@
 
 ---
 
+## S059
+
+- Дата доступа: 19.12.2026
+- Название: Forge Modding Tutorial - Minecraft 1.21.1: Custom Particle Types | #53
+- Автор: Modding by Kaupenjoe
+- Ссылка: https://www.youtube.com/watch?v=WL1P1gQU6fI&t=151s
+- Платформа: YouTube
+- Дата публикации: 26.02.2025
+
+### Что изучено
+
+- Регистрация собственных типов частиц (`SimpleParticleType`) в Minecraft Forge через `DeferredRegister<ParticleType<?>>`.
+- Создание клиентского класса частицы на базе `TextureSheetParticle` и фабрики `ParticleProvider<SimpleParticleType>` с привязкой набора спрайтов (`SpriteSet`).
+- Регистрация провайдеров частиц на клиентской `MOD`-шине через событие `RegisterParticleProvidersEvent`.
+- Структура клиентских ресурсов для частиц: описание списка текстур в `assets/<modid>/particles/<name>.json` и размещение спрайтов в `assets/<modid>/textures/particle/`. Несмотря на то, что руководство записано для 1.21.1, базовые принципы и API создания частиц полностью применимы к Forge 1.20.1.
+
+### Где использовано
+
+- При создании реестра кастомных частиц `FineParticles` и клиентской регистрации провайдеров `RaceParticleProviders`.
+- При разработке кастомной частицы `EnderSparkParticle` и привязке её 5-кадровой текстурной анимации для расы Эндерца.
+
+---
+
 ## S0
 
 - Дата доступа:
