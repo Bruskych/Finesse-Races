@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 
 import org.bruskych.finesse_races.client.gui.screens.RaceSelectionScreen;
+import org.bruskych.finesse_races.gameplay.abilities.core.ender_regen.RegenReserveManager;
 import org.bruskych.finesse_races.gameplay.races.core.AbstractRace;
 import org.bruskych.finesse_races.gameplay.races.core.RaceManager;
 
@@ -38,5 +39,15 @@ public class ClientPacketHandler {
         Player player = mc.level != null ? mc.level.getPlayerByUUID(playerUUID) : null;
         AbstractRace race = "none".equals(raceId) ? null : RaceManager.getRace(raceId);
         RaceManager.setClientPlayerRace(playerUUID, player, race);
+    }
+
+    /**
+     * Updates the local player's cached regeneration reserve values on the client.
+     */
+    public static void handleSyncRegenReserve(float reserve, float maxReserve) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            RegenReserveManager.setClientReserve(mc.player.getUUID(), reserve, maxReserve);
+        }
     }
 }

@@ -534,16 +534,16 @@ public class RaceSelectionScreen extends Screen {
         for (RaceAbility ability : allAbilities) {
             boolean hasItems = !ability.getDisplayItems().isEmpty();
             int baseHeight = AbilityCardWidget.estimateBaseHeight(ability, cardWidth, hasItems);
+            int totalLines = this.font.split(ability.getDescription(), textWidth).size();
+            int requiredFullHeight = baseHeight + (totalLines * this.font.lineHeight);
 
-            int minRequiredHeight = baseHeight + (this.font.lineHeight * 2);
-            if (!currentPage.isEmpty() && (currentHeight + minRequiredHeight) > maxAvailableHeight) {
+            // If this page already has a card and the new card does not fit completely, move it to the next page
+            if (!currentPage.isEmpty() && (currentHeight + requiredFullHeight) > maxAvailableHeight) {
                 pages.add(currentPage);
                 currentPage = new ArrayList<>();
                 currentHeight = 0;
             }
 
-            int totalLines = this.font.split(ability.getDescription(), textWidth).size();
-            int requiredFullHeight = baseHeight + (totalLines * this.font.lineHeight);
             int heightToGive = Math.min(requiredFullHeight, maxAvailableHeight - currentHeight);
 
             currentPage.add(ability);

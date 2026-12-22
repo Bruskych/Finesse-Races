@@ -70,6 +70,11 @@ public class FRNetwork {
                 .encoder(SyncPlayerRaceS2CPacket::encode)
                 .consumerMainThread(SyncPlayerRaceS2CPacket::handle)
                 .add();
+        net.messageBuilder(SyncRegenReserveS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(SyncRegenReserveS2CPacket::decode)
+                .encoder(SyncRegenReserveS2CPacket::encode)
+                .consumerMainThread(SyncRegenReserveS2CPacket::handle)
+                .add();
     }
 
     /**

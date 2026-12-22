@@ -1,33 +1,36 @@
 package org.bruskych.finesse_races.gameplay.races.core;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
-import org.bruskych.finesse_races.gameplay.abilities.modifiers.*;
-import org.bruskych.finesse_races.gameplay.races.appearance.PlayerAppearanceProfile;
-import org.bruskych.finesse_races.gameplay.races.particles.RaceParticleProfile;
-import org.bruskych.finesse_races.gameplay.traits.modifiers.*;
-import org.bruskych.finesse_races.gameplay.core.RaceFeature;
 import org.bruskych.finesse_races.gameplay.abilities.core.RaceAbility;
+import org.bruskych.finesse_races.gameplay.abilities.modifiers.*;
+import org.bruskych.finesse_races.gameplay.core.RaceFeature;
+import org.bruskych.finesse_races.gameplay.races.appearance.PlayerAppearanceProfile;
+import org.bruskych.finesse_races.gameplay.races.appearance.SeatedDimensionsCalculator;
+import org.bruskych.finesse_races.gameplay.races.particles.RaceParticleProfile;
 import org.bruskych.finesse_races.gameplay.starter.RaceStarterKit;
 import org.bruskych.finesse_races.gameplay.traits.core.RaceTrait;
-import org.bruskych.finesse_races.gameplay.races.appearance.SeatedDimensionsCalculator;
+import org.bruskych.finesse_races.gameplay.traits.modifiers.*;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 /**
- * Race framework (Abstract base class).
- * Automates logic execution: a new race doesn't need custom tick handling,
- * it just provides a list of abilities, and this class iterates through them automatically.
+ * Abstract base class for all races.
+ * Caches race abilities and traits by micro-interface at startup for O(1) runtime dispatch,
+ * and exposes hitbox, visual appearance, particle, and starter kit profiles.
  */
 public abstract class AbstractRace {
 
-    // --- DISPLAY & GUI SETTINGS ---
+    // =========================================================================
+    // --- DISPLAY, GUI & STARTER KIT FIELDS ---
+    // =========================================================================
+
     private int displayOrder;
     private int difficulty;
     private final int plateU;
@@ -35,12 +38,11 @@ public abstract class AbstractRace {
 
     private RaceStarterKit starterKit = RaceStarterKit.EMPTY;
 
-    /**
-     * --- EVENT LISTENERS CACHE ---
-     */
+    // =========================================================================
+    // --- EVENT LISTENERS & PROFILE CACHES ---
+    // =========================================================================
 
-    // We store abilities in separate lists based on their implemented interfaces.
-    // This allows the server to instantly find relevant abilities without checking every single one.
+    // Abilities and traits grouped by interface for O(1) lookup during gameplay
     private final List<IHurtModifier> hurtModifiers = new ArrayList<>();
     private final List<IItemUseModifier> itemUseModifiers = new ArrayList<>();
     private final List<IPotionSplashModifier> potionSplashModifiers = new ArrayList<>();
@@ -58,15 +60,38 @@ public abstract class AbstractRace {
     private final List<IMiningSpeedModifier> miningSpeedModifiers = new ArrayList<>();
     private final List<IAttackSpeedModifier> attackSpeedModifiers = new ArrayList<>();
 
-    // Precomputed hitbox and camera profile (defaults to vanilla behavior)
+    // Single-instance cached modifiers and precomputed hitbox profiles
+    private IFoodSystemModifier foodSystemModifier = null;
     private PlayerDimensionsProfile dimensionsProfile = PlayerDimensionsProfile.EMPTY;
     private EntityDimensions seatedDimensions = EntityDimensions.scalable(0.6F, 1.8F);
     private float seatedEyeHeight = 1.62F;
 
+    // =========================================================================
+    // --- CONSTRUCTOR ---
+    // =========================================================================
+
     /**
-     * Initializes the event listener caches.
-     * Iterates through all abilities belonging to this race and categorizes them by interface.
-     * This guarantees O(1) performance during gameplay, protecting server TPS.
+     * Creates a race definition with its menu metadata and nameplate texture coordinates.
+     *
+     * @param defaultDisplayOrder list position in the race selection screen
+     * @param defaultDifficulty   race difficulty rating from 1 to 3
+     * @param plateU              X-coordinate on the GUI texture for the race's nameplate
+     * @param plateV              Y-coordinate on the GUI texture for the race's nameplate
+     */
+    public AbstractRace(int defaultDisplayOrder, int defaultDifficulty, int plateU, int plateV) {
+        this.displayOrder = defaultDisplayOrder;
+        this.difficulty = defaultDifficulty;
+        this.plateU = plateU;
+        this.plateV = plateV;
+    }
+
+    // =========================================================================
+    // --- FEATURE CACHE INITIALIZATION ---
+    // =========================================================================
+
+    /**
+     * Scans all abilities and traits of this race once at registration time,
+     * categorizing them by micro-interface and precomputing seated hitbox dimensions.
      */
     public void cacheAbilityListeners() {
         this.hurtModifiers.clear();
@@ -86,6 +111,7 @@ public abstract class AbstractRace {
         this.miningSpeedModifiers.clear();
         this.attackSpeedModifiers.clear();
 
+        this.foodSystemModifier = null;
         this.dimensionsProfile = PlayerDimensionsProfile.EMPTY;
         boolean hasSizeModifier = false;
 
@@ -94,6 +120,7 @@ public abstract class AbstractRace {
         allFeatures.addAll(getTraits());
 
         for (RaceFeature feature : allFeatures) {
+            if (feature instanceof IFoodSystemModifier fsm) this.foodSystemModifier = fsm;
             if (feature instanceof IHurtModifier hm) this.hurtModifiers.add(hm);
             if (feature instanceof IItemUseModifier ium) this.itemUseModifiers.add(ium);
             if (feature instanceof IPotionSplashModifier psm) this.potionSplashModifiers.add(psm);
@@ -121,6 +148,7 @@ public abstract class AbstractRace {
             }
         }
 
+        // Precompute seated dimensions and camera height once to avoid per-call allocations
         EntityDimensions standingCustom = this.dimensionsProfile.getDimensions(Pose.STANDING);
         float standingWidth = (standingCustom != null) ? standingCustom.width : 0.6F;
         PlayerAppearanceProfile appearance = getAppearanceProfile();
@@ -129,12 +157,11 @@ public abstract class AbstractRace {
     }
 
     /**
-     * A powerful generic method to retrieve a specific list of modifiers at O(1) speed.
-     * Used by managers (like RaceAttributeManager) to quickly apply math without knowing about specific classes.
+     * Retrieves a cached modifier list by its micro-interface class in O(1) time.
      *
-     * @param type The Class of the micro-interface (e.g., IStepHeightModifier.class).
-     * @param <T>  The type of the modifier.
-     * @return A list of modifiers that implement the requested interface.
+     * @param type the micro-interface class (e.g., {@code IStepHeightModifier.class})
+     * @param <T>  the modifier type
+     * @return the cached list of matching modifiers, or an empty list
      */
     @SuppressWarnings("unchecked")
     public <T> List<T> getModifiersOf(Class<T> type) {
@@ -158,8 +185,11 @@ public abstract class AbstractRace {
         return Collections.emptyList();
     }
 
-    // --- FAST GETTERS ---
-    // These methods provide instant access to the cached abilities for Forge event handlers.
+    // =========================================================================
+    // --- FAST MODIFIER GETTERS (O(1)) ---
+    // =========================================================================
+
+    // Instant access to cached ability lists for Forge event handlers
     public List<IHurtModifier> getHurtModifiers() { return this.hurtModifiers; }
     public List<IItemUseModifier> getItemUseModifiers() { return this.itemUseModifiers; }
     public List<IPotionSplashModifier> getPotionSplashModifiers() { return this.potionSplashModifiers; }
@@ -168,95 +198,58 @@ public abstract class AbstractRace {
     public List<ILavaVisionModifier> getLavaVisionModifiers() { return this.lavaVisionModifiers; }
     public List<IEnderPearlModifier> getEnderPearlModifiers() { return this.enderPearlModifiers; }
 
-    // Returns the precomputed hitbox and eye height profile for this race.
+    // Custom food/regeneration modifier (null if the race uses vanilla hunger)
+    public IFoodSystemModifier getFoodSystemModifier() { return this.foodSystemModifier; }
+
+    // =========================================================================
+    // --- DIMENSIONS, APPEARANCE & PARTICLE PROFILES ---
+    // =========================================================================
+
+    // Precomputed hitbox and eye height profile for this race
     public PlayerDimensionsProfile getDimensionsProfile() { return this.dimensionsProfile; }
+
+    // Precomputed hitbox and camera height while seated in a vehicle or mount
     public EntityDimensions getSeatedDimensions() { return this.seatedDimensions; }
     public float getSeatedEyeHeight() { return this.seatedEyeHeight; }
 
-    // Returns the visual appearance profile (custom limb geometry, textures, and armor fitting) for this race.
+    // Visual appearance profile (custom limb geometry, textures, and armor fitting)
     public PlayerAppearanceProfile getAppearanceProfile() { return PlayerAppearanceProfile.EMPTY; }
 
-    // Returns the ambient particle profile for this race (defaults to no particles)
+    // Ambient particle profile (defaults to no particles)
     public RaceParticleProfile getParticleProfile() { return RaceParticleProfile.EMPTY; }
 
-    /**
-     * @param defaultDisplayOrder List position (default)
-     * @param defaultDifficulty Race difficulty from 1 to 3 (default)
-     * @param plateU X-coordinate on the texture for the race's name plate
-     * @param plateV Y-coordinate on the texture for the race's name plate
-     */
-    public AbstractRace(int defaultDisplayOrder, int defaultDifficulty, int plateU, int plateV) {
-        this.displayOrder = defaultDisplayOrder;
-        this.difficulty = defaultDifficulty;
-        this.plateU = plateU;
-        this.plateV = plateV;
-    }
+    // =========================================================================
+    // --- DISPLAY & GUI SETTINGS ---
+    // =========================================================================
 
-    // The X-coordinate (U) on the texture for this race's nameplate.
-    public int getPlateU() {
-        return this.plateU;
-    }
+    // Nameplate texture coordinates (U, V) on the GUI sheet
+    public int getPlateU() { return this.plateU; }
+    public int getPlateV() { return this.plateV; }
 
-    // The Y-coordinate (V) on the texture for this race's nameplate.
-    public int getPlateV() {
-        return this.plateV;
-    }
+    // Display order in the race selection menu
+    public int getDisplayOrder() { return this.displayOrder; }
+    public void setDisplayOrder(int displayOrder) { this.displayOrder = displayOrder; }
 
-    /**
-     * --- DISPLAY & DIFFICULTY SETTINGS ---
-     * GET | SET
-     */
+    // Race difficulty rating (1-3)
+    public int getDifficulty() { return this.difficulty; }
+    public void setDifficulty(int difficulty) { this.difficulty = difficulty; }
 
-    // Gets the display order of the race in menus.
-    public int getDisplayOrder() {
-        return displayOrder;
-    }
+    // =========================================================================
+    // --- STARTER KIT ACCESSORS ---
+    // =========================================================================
 
-    // Sets the display order of the race in menus.
-    public void setDisplayOrder(int displayOrder) {
-        this.displayOrder = displayOrder;
-    }
-
-    // Gets the difficulty rating of the race (1-3).
-    public int getDifficulty() {
-        return difficulty;
-    }
-
-    // Sets the difficulty rating of the race (1-3).
-    public void setDifficulty(int difficulty) {
-        this.difficulty = difficulty;
-    }
-
-    /**
-     * --- STARTER KIT ACCESSORS ---
-     */
-
-    // Gets the full starter kit object for this race.
-    public RaceStarterKit getStarterKit() {
-        return this.starterKit;
-    }
-
-    // Sets the full starter kit object for this race.
+    // Full starter kit assigned to this race
+    public RaceStarterKit getStarterKit() { return this.starterKit; }
     public void setStarterKit(RaceStarterKit starterKit) {
         this.starterKit = starterKit != null ? starterKit : RaceStarterKit.EMPTY;
     }
 
-    // Gets all 9 hotbar items from the starter kit.
-    public List<ItemStack> getStarterHotbar() {
-        return this.starterKit.getHotbarItems();
-    }
+    // Starter hotbar and offhand item getters
+    public List<ItemStack> getStarterHotbar() { return this.starterKit.getHotbarItems(); }
+    public ItemStack getStarterHotbarItem(int slot) { return this.starterKit.getHotbarItem(slot); }
+    public ItemStack getStarterOffhandItem() { return this.starterKit.getOffhandItem(); }
 
-    // Gets a specific hotbar item by slot index (0-8).
-    public ItemStack getStarterHotbarItem(int slot) {
-        return this.starterKit.getHotbarItem(slot);
-    }
-
-    // Gets the offhand item from the starter kit.
-    public ItemStack getStarterOffhandItem() {
-        return this.starterKit.getOffhandItem();
-    }
-
-    // Sets a specific item in the hotbar at the given slot (0-8). Creates a kit if empty.
+    // Sets a hotbar slot item (0-8), initializing the starter kit if empty
     public void setStarterHotbarItem(int slot, ItemStack stack) {
         if (this.starterKit == RaceStarterKit.EMPTY) {
             this.starterKit = new RaceStarterKit();
@@ -264,7 +257,7 @@ public abstract class AbstractRace {
         this.starterKit.setHotbarItem(slot, stack != null ? stack : ItemStack.EMPTY);
     }
 
-    // Sets the offhand item for the starter kit. Creates a kit if empty.
+    // Sets the offhand item, initializing the starter kit if empty
     public void setStarterOffhandItem(ItemStack stack) {
         if (this.starterKit == RaceStarterKit.EMPTY) {
             this.starterKit = new RaceStarterKit();
@@ -272,26 +265,13 @@ public abstract class AbstractRace {
         this.starterKit.setOffhandItem(stack != null ? stack : ItemStack.EMPTY);
     }
 
+    // =========================================================================
+    // --- RUNTIME TICK LOGIC ---
+    // =========================================================================
+
     /**
-     * --- ABSTRACT RACE DEFINITIONS ---
+     * Executes all cached passive tick modifiers for the player (called once per server tick).
      */
-
-    // Every race must provide a list of its simple traits (attributes)
-    public abstract List<RaceTrait> getTraits();
-
-    // Technical identifier for the race
-    public abstract String getId();
-
-    // Display name for the RaceSelectionScreen
-    public abstract Component getDisplayName();
-
-    // Display story for the RaceSelectionScreen
-    public abstract Component getDisplayStory();
-
-    // Every race must provide a list of its abilities
-    public abstract List<RaceAbility> getAbilities();
-
-    // Main logic method called every tick
     public void onPlayerTick(Player player) {
         if (!this.tickModifiers.isEmpty()) {
             for (ITickModifier modifier : this.tickModifiers) {
@@ -299,4 +279,19 @@ public abstract class AbstractRace {
             }
         }
     }
+
+    // =========================================================================
+    // --- ABSTRACT RACE DEFINITIONS ---
+    // =========================================================================
+
+    // Technical identifier for the race (e.g., "enderian")
+    public abstract String getId();
+
+    // Display name and lore shown in the RaceSelectionScreen
+    public abstract Component getDisplayName();
+    public abstract Component getDisplayStory();
+
+    // Lists of abilities and passive attribute traits belonging to this race
+    public abstract List<RaceAbility> getAbilities();
+    public abstract List<RaceTrait> getTraits();
 }

@@ -6,6 +6,7 @@
   "refmap": "finesse_races.refmap.json",
   "mixins": [
     "PlayerMixin",
+    "FoodDataMixin",
     "PlayerSizeMixin",
     "LivingEntityMixin",
     "EntityRidingDimensionsMixin"

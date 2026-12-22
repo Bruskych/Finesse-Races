@@ -68,5 +68,8 @@
   "ability.finesse_races.enderian_water_damage.desc": "Takes damage from water, rain, potions, drinks, water-rich food, and other sources of moisture, with significantly higher damage while fully submerged.",
 
   "ability.finesse_races.ender_kinship": "Ender Kinship",
-  "ability.finesse_races.ender_kinship.desc": "Endermen no longer become aggressive when you look into their eyes. They will only attack if you strike first."
+  "ability.finesse_races.ender_kinship.desc": "Endermen no longer become aggressive when you look into their eyes. They will only attack if you strike first.",
+
+  "ability.finesse_races.ender_regen.title": "Synthesis",
+  "ability.finesse_races.ender_regen.desc": "Enderians have no hunger bar; instead, a natural regeneration reserve is displayed in its place. Food replenishes this reserve, and when the bar is empty, regeneration simply stops."
 }

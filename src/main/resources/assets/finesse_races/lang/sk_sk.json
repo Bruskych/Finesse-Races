@@ -68,5 +68,8 @@
   "ability.finesse_races.enderian_water_damage.desc": "Hráč dostáva poškodenie z vody, dažďa, elixírov, nápojov, jedál s obsahom vody a ďalších zdrojov vlhkosti. Pri úplnom ponorení sa poškodenie výrazne zvyšuje.",
 
   "ability.finesse_races.ender_kinship": "Príbuznosť Endu",
-  "ability.finesse_races.ender_kinship.desc": "Endermeni už nebudú agresívni, keď sa im pozriete do očí. Zaútočia len vtedy, ak udriete ako prvý."
+  "ability.finesse_races.ender_kinship.desc": "Endermeni už nebudú agresívni, keď sa im pozriete do očí. Zaútočia len vtedy, ak udriete ako prvý.",
+
+  "ability.finesse_races.ender_regen.title": "Syntéza",
+  "ability.finesse_races.ender_regen.desc": "Enderan nemá ukazovateľ hladu — namiesto neho sa zobrazuje zásoba prirodzenej regenerácie. Jedlo túto zásobu dopĺňa a pri prázdnom ukazovateli sa regenerácia jednoducho zastaví."
 }

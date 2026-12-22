@@ -6,13 +6,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Pose;
 
 import org.bruskych.finesse_races.core.init.FineParticles;
+import org.bruskych.finesse_races.gameplay.abilities.*;
 import org.bruskych.finesse_races.gameplay.races.appearance.PlayerAppearanceProfile;
 import org.bruskych.finesse_races.gameplay.races.core.PlayerDimensionsProfile;
-import org.bruskych.finesse_races.gameplay.abilities.EnderKinshipAbility;
-import org.bruskych.finesse_races.gameplay.abilities.HeatResistanceAbility;
-import org.bruskych.finesse_races.gameplay.abilities.WaterDamageAbility;
 import org.bruskych.finesse_races.gameplay.abilities.core.RaceAbility;
-import org.bruskych.finesse_races.gameplay.abilities.EnderPearlMasteryAbility;
 import org.bruskych.finesse_races.gameplay.races.core.AbstractRace;
 import org.bruskych.finesse_races.gameplay.races.particles.ParticleEmitterConfig;
 import org.bruskych.finesse_races.gameplay.races.particles.ParticlePatternType;
@@ -64,7 +61,8 @@ public class EnderianRace extends AbstractRace {
             new EnderKinshipAbility(),
             new WaterDamageAbility(1.0F, 2.0F),
             new HeatResistanceAbility(0.5F, true, true),
-            new EnderPearlMasteryAbility(1.5F, true, true)
+            new EnderPearlMasteryAbility(1.5F, true, true),
+            new EnderRegenAbility(20.0F, 1.0F, 10, 1.0F, 1.25F, 0.2F)
     );
 
     // ATTRIBUTES
