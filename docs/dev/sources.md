@@ -1355,10 +1355,10 @@
 ## S066
 
 - Дата доступа: 23.12.2026
-- Название: Class RenderType (Minecraft 1.20.1 Mappings)
-- Автор: Сообщество mappings.dev
-- Ссылка: https://mappings.dev/1.20.1/net/minecraft/client/renderer/RenderType.html
-- Платформа: mappings.dev
+- Название: Class RenderType
+- Автор: Forge Development LLC / Lexxie
+- Ссылка: https://lexxie.dev/forge/1.20.1/net/minecraft/client/renderer/RenderType.html
+- Платформа: Lexxie.dev (Forge Javadocs)
 - Дата публикации: Не указана
 
 ### Что изучено
@@ -1410,6 +1410,26 @@
 ### Где использовано
 
 - При создании исправления `MiningFatigueFix` в модуле ванильных фиксов (`core/fixes/`) для Minecraft 1.20.1 и добавлении настройки его включения и отключения в конфигурацию мода (`FRConfig`).
+
+---
+
+## S069
+
+- Дата доступа: 23.12.2026
+- Название: Class LightTexture & Emissive Render Layers
+- Автор: Forge Development LLC / Lexxie
+- Ссылка: https://lexxie.dev/forge/1.20.1/net/minecraft/client/renderer/LightTexture.html
+- Платформа: Lexxie.dev (Forge Javadocs)
+- Дата публикации: Не указана
+
+### Что изучено
+
+- Константа максимального освещения `LightTexture.FULL_BRIGHT` (`15728880`), позволяющая отрисовывать элементы модели с полной яркостью независимо от уровня освещённости мира.
+- Принцип двухпроходного рендера светящихся слоёв в Minecraft (аналогично слою глаз и узоров Хранителя): наложение полупрозрачной текстуры через `RenderType.entityTranslucentEmissive` поверх базовой модели без конфликта буфера глубины (Z-fighting).
+
+### Где использовано
+
+- В клиентской системе скинов рас (`RaceSkinResolver`, `RaceLimbsLayer`, `FirstPersonHandController`) для автоматического поиска и отрисовки опциональных светящихся текстур с суффиксом `_e.png` от третьего и первого лица.
 
 ---
 

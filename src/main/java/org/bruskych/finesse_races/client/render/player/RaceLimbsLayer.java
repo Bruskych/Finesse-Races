@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.client.renderer.LightTexture;
 
 import org.bruskych.finesse_races.gameplay.races.appearance.PlayerAppearanceProfile;
 import org.bruskych.finesse_races.gameplay.races.core.AbstractRace;
@@ -101,25 +102,41 @@ public class RaceLimbsLayer extends RenderLayer<AbstractClientPlayer, PlayerMode
         RaceLimbGeometryBuilder.BakedRaceLimbs baked = RaceModelCache.getOrBuild(race, this.slim);
         RaceSkinResolver.ResolvedLimbTextures textures = RaceSkinResolver.resolve(player, race, this.slim);
 
-        // Head base and hat overlay
+        // Head base and hat overlay (+ optional emissive pass)
         if (profile.replacesHead() && textures.headTexture() != null) {
             VertexConsumer headConsumer = bufferSource.getBuffer(RenderType.entityTranslucent(textures.headTexture()));
             renderSyncedPart(baked.head(), parentModel.head, poseStack, headConsumer, packedLight, overlayCoords, alpha);
             if (player.isModelPartShown(PlayerModelPart.HAT)) {
                 renderSyncedPart(baked.hat(), parentModel.hat, poseStack, headConsumer, packedLight, overlayCoords, alpha);
             }
+
+            if (textures.headEmissive() != null) {
+                VertexConsumer emissive = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(textures.headEmissive(), false));
+                renderSyncedPart(baked.head(), parentModel.head, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+                if (player.isModelPartShown(PlayerModelPart.HAT)) {
+                    renderSyncedPart(baked.hat(), parentModel.hat, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+                }
+            }
         }
 
-        // Torso base and jacket overlay
+        // Torso base and jacket overlay (+ optional emissive pass)
         if (profile.replacesBody() && textures.bodyTexture() != null) {
             VertexConsumer bodyConsumer = bufferSource.getBuffer(RenderType.entityTranslucent(textures.bodyTexture()));
             renderSyncedPart(baked.body(), parentModel.body, poseStack, bodyConsumer, packedLight, overlayCoords, alpha);
             if (player.isModelPartShown(PlayerModelPart.JACKET)) {
                 renderSyncedPart(baked.jacket(), parentModel.jacket, poseStack, bodyConsumer, packedLight, overlayCoords, alpha);
             }
+
+            if (textures.bodyEmissive() != null) {
+                VertexConsumer emissive = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(textures.bodyEmissive(), false));
+                renderSyncedPart(baked.body(), parentModel.body, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+                if (player.isModelPartShown(PlayerModelPart.JACKET)) {
+                    renderSyncedPart(baked.jacket(), parentModel.jacket, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+                }
+            }
         }
 
-        // Legs base and pants overlays
+        // Legs base and pants overlays (+ optional emissive pass)
         if (profile.replacesLegs() && textures.legsTexture() != null) {
             VertexConsumer legsConsumer = bufferSource.getBuffer(RenderType.entityTranslucent(textures.legsTexture()));
             renderSyncedPart(baked.rightLeg(), parentModel.rightLeg, poseStack, legsConsumer, packedLight, overlayCoords, alpha);
@@ -131,9 +148,22 @@ public class RaceLimbsLayer extends RenderLayer<AbstractClientPlayer, PlayerMode
             if (player.isModelPartShown(PlayerModelPart.LEFT_PANTS_LEG)) {
                 renderSyncedPart(baked.leftPants(), parentModel.leftPants, poseStack, legsConsumer, packedLight, overlayCoords, alpha);
             }
+
+            if (textures.legsEmissive() != null) {
+                VertexConsumer emissive = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(textures.legsEmissive(), false));
+                renderSyncedPart(baked.rightLeg(), parentModel.rightLeg, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+                renderSyncedPart(baked.leftLeg(), parentModel.leftLeg, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+
+                if (player.isModelPartShown(PlayerModelPart.RIGHT_PANTS_LEG)) {
+                    renderSyncedPart(baked.rightPants(), parentModel.rightPants, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+                }
+                if (player.isModelPartShown(PlayerModelPart.LEFT_PANTS_LEG)) {
+                    renderSyncedPart(baked.leftPants(), parentModel.leftPants, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+                }
+            }
         }
 
-        // Arms base and sleeve overlays
+        // Arms base and sleeve overlays (+ optional emissive pass)
         if (profile.replacesArms() && textures.armsTexture() != null) {
             VertexConsumer armsConsumer = bufferSource.getBuffer(RenderType.entityTranslucent(textures.armsTexture()));
             renderSyncedPart(baked.rightArm(), parentModel.rightArm, poseStack, armsConsumer, packedLight, overlayCoords, alpha);
@@ -144,6 +174,19 @@ public class RaceLimbsLayer extends RenderLayer<AbstractClientPlayer, PlayerMode
             }
             if (player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE)) {
                 renderSyncedPart(baked.leftSleeve(), parentModel.leftSleeve, poseStack, armsConsumer, packedLight, overlayCoords, alpha);
+            }
+
+            if (textures.armsEmissive() != null) {
+                VertexConsumer emissive = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(textures.armsEmissive(), false));
+                renderSyncedPart(baked.rightArm(), parentModel.rightArm, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+                renderSyncedPart(baked.leftArm(), parentModel.leftArm, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+
+                if (player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE)) {
+                    renderSyncedPart(baked.rightSleeve(), parentModel.rightSleeve, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+                }
+                if (player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE)) {
+                    renderSyncedPart(baked.leftSleeve(), parentModel.leftSleeve, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+                }
             }
         }
     }

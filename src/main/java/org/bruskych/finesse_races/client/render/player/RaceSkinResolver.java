@@ -26,6 +26,7 @@ import java.util.UUID;
 public final class RaceSkinResolver {
 
     private static final Logger LOGGER = LogUtils.getLogger();
+    private static final String EMISSIVE_SUFFIX = "_e.png";
     private static final String VANILLA_SKIN_PREFIX = "textures/entity/player/";
     private static final String TEXTURE_BASE_PATH = "textures/entity/race/";
 
@@ -40,13 +41,18 @@ public final class RaceSkinResolver {
     }
 
     /**
-     * Resolved textures for replaceable body part groups ({@code null} if not replaced or missing).
+     * Resolved base and optional emissive ({@code *_e.png}) textures for replaceable body part groups
+     * ({@code null} if not replaced or missing).
      */
     public record ResolvedLimbTextures(
             ResourceLocation headTexture,
             ResourceLocation bodyTexture,
             ResourceLocation legsTexture,
-            ResourceLocation armsTexture
+            ResourceLocation armsTexture,
+            ResourceLocation headEmissive,
+            ResourceLocation bodyEmissive,
+            ResourceLocation legsEmissive,
+            ResourceLocation armsEmissive
     ) {
     }
 
@@ -113,9 +119,45 @@ public final class RaceSkinResolver {
                 ? resolvePartTexture(resourceManager, raceId, playerUuid, vanillaSkinName, armsPartName)
                 : null;
 
-        ResolvedLimbTextures resolved = new ResolvedLimbTextures(headTexture, bodyTexture, legsTexture, armsTexture);
+        // Automatically detect optional *_e.png emissive overlays next to each resolved base texture
+        ResourceLocation headEmissive = resolveEmissiveTexture(resourceManager, headTexture);
+        ResourceLocation bodyEmissive = resolveEmissiveTexture(resourceManager, bodyTexture);
+        ResourceLocation legsEmissive = resolveEmissiveTexture(resourceManager, legsTexture);
+        ResourceLocation armsEmissive = resolveEmissiveTexture(resourceManager, armsTexture);
+
+        ResolvedLimbTextures resolved = new ResolvedLimbTextures(
+                headTexture, bodyTexture, legsTexture, armsTexture,
+                headEmissive, bodyEmissive, legsEmissive, armsEmissive
+        );
         PLAYER_CACHE.put(playerUuid, new CachedSkinEntry(raceId, skinLocation, slim, resolved));
         return resolved;
+    }
+
+    /**
+     * Checks for an optional emissive texture ({@code <base>_e.png}) alongside the resolved base texture.
+     * Returns {@code null} silently if no emissive overlay exists.
+     */
+    private static ResourceLocation resolveEmissiveTexture(
+            ResourceManager resourceManager,
+            ResourceLocation baseTexture
+    ) {
+        if (baseTexture == null) {
+            return null;
+        }
+
+        String path = baseTexture.getPath();
+        if (!path.endsWith(".png")) {
+            return null;
+        }
+
+        // Convert ".../arms_wide.png" -> ".../arms_wide_e.png"
+        String emissivePath = path.substring(0, path.length() - 4) + EMISSIVE_SUFFIX;
+        ResourceLocation emissiveLocation = ResourceLocation.fromNamespaceAndPath(
+                baseTexture.getNamespace(),
+                emissivePath
+        );
+
+        return resourceExists(resourceManager, emissiveLocation) ? emissiveLocation : null;
     }
 
     /**

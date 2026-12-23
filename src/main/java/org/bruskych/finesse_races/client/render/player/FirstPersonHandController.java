@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.LightTexture;
 
 import org.bruskych.finesse_races.client.render.ModelPartTransformHelper;
 import org.bruskych.finesse_races.gameplay.races.appearance.PlayerAppearanceProfile;
@@ -113,8 +114,11 @@ public final class FirstPersonHandController {
 
         // Abort early if the race expects custom arm geometry but no arm texture is available
         ResourceLocation armsTexture = null;
+        ResourceLocation armsEmissive = null;
         if (profile.replacesArms()) {
-            armsTexture = RaceSkinResolver.resolve(player, race, slim).armsTexture();
+            RaceSkinResolver.ResolvedLimbTextures resolved = RaceSkinResolver.resolve(player, race, slim);
+            armsTexture = resolved.armsTexture();
+            armsEmissive = resolved.armsEmissive();
             if (armsTexture == null) {
                 return;
             }
@@ -130,6 +134,7 @@ public final class FirstPersonHandController {
             ctx.replaceCustom = true;
             ctx.race = race;
             ctx.armsTexture = armsTexture;
+            ctx.armsEmissive = armsEmissive;
             ctx.isRightArm = isRightArm;
             ctx.slim = slim;
             ctx.fpTransform = fpTransform;
@@ -214,6 +219,19 @@ public final class FirstPersonHandController {
                         ModelPartTransformHelper.shiftAlongLocalYAxis(customSleeve, ctx.fpTransform.offsetYPixels());
                         customSleeve.render(poseStack, consumer, combinedLight, OverlayTexture.NO_OVERLAY);
                     }
+
+                    // Optional emissive overlay pass rendered at full brightness (no transform recalculation needed)
+                    if (ctx.armsEmissive != null) {
+                        VertexConsumer emissiveConsumer = buffer.getBuffer(
+                                RenderType.entityTranslucentEmissive(ctx.armsEmissive, false)
+                        );
+                        if (ctx.armWasVisible) {
+                            customArm.render(poseStack, emissiveConsumer, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                        }
+                        if (customSleeve != null && ctx.sleeveWasVisible) {
+                            customSleeve.render(poseStack, emissiveConsumer, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                        }
+                    }
                 }
             } else if (ctx.scaleVanilla) {
                 rendererArm.y = ctx.armY;
@@ -241,6 +259,7 @@ public final class FirstPersonHandController {
         private boolean scaleVanilla;
         private AbstractRace race;
         private ResourceLocation armsTexture;
+        private ResourceLocation armsEmissive;
         private boolean isRightArm;
         private boolean slim;
         private ArmTransformCalculator.FirstPersonArmTransform fpTransform;
@@ -258,6 +277,7 @@ public final class FirstPersonHandController {
             this.scaleVanilla = false;
             this.race = null;
             this.armsTexture = null;
+            this.armsEmissive = null;
             this.fpTransform = null;
         }
     }
