@@ -1,44 +1,17 @@
 package org.bruskych.finesse_races.core;
 
 import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.common.ForgeConfigSpec.ConfigValue;
 import org.apache.commons.lang3.tuple.Pair;
 
-import java.util.List;
+/**
+ * Central Forge configuration holder for Finesse Races.
+ * Stores cleanly formatted TOML files inside {@code config/finesse_races/}.
+ */
+public final class FRConfig {
 
-public class FRConfig {
+    // Visual divider used above each config entry for readability in TOML files
+    private static final String DIVIDER = "──────────────────────────────────────────────────────────────────────";
 
-    // Common gameplay settings (shared between client and server)
-    public static class Common {
-
-        public final ForgeConfigSpec.BooleanValue enableTelemetry;
-
-        public Common(ForgeConfigSpec.Builder builder) {
-            builder.push("telemetry");
-
-            enableTelemetry = builder
-                    .comment(
-                            "If true, the mod will send anonymous gameplay data (race selection, deaths, progression)",
-                            "to the developer's server to help balance the races.",
-                            "No personal data or raw UUIDs are collected."
-                    )
-                    .define("enableTelemetry", true);
-
-            builder.pop();
-        }
-    }
-
-    // Client-side settings (visuals, GUI, interfaces)
-    public static class Client {
-
-        public Client(ForgeConfigSpec.Builder builder) {
-            builder.push("gui");
-            // TODO: Mechanics, damage, spawning settings will go here
-            builder.pop();
-        }
-    }
-
-    // Specifications and configuration instances
     public static final ForgeConfigSpec COMMON_SPEC;
     public static final Common COMMON;
 
@@ -53,5 +26,75 @@ public class FRConfig {
         Pair<Client, ForgeConfigSpec> clientSpecPair = new ForgeConfigSpec.Builder().configure(Client::new);
         CLIENT_SPEC = clientSpecPair.getRight();
         CLIENT = clientSpecPair.getLeft();
+    }
+
+    /**
+     * Prevents instantiation of this static configuration holder.
+     */
+    private FRConfig() {
+    }
+
+    /**
+     * Wraps a config option's description with a clean top divider line and downward pointer,
+     * producing a Cold Sweat-style readable TOML layout.
+     */
+    private static ForgeConfigSpec.Builder styledComment(ForgeConfigSpec.Builder builder, String... lines) {
+        String[] formatted = new String[lines.length + 2];
+        formatted[0] = DIVIDER;
+        for (int i = 0; i < lines.length; i++) {
+            formatted[i + 1] = " " + lines[i];
+        }
+        formatted[formatted.length - 1] = " ⌄";
+        return builder.comment(formatted);
+    }
+
+    /**
+     * Common gameplay configuration shared between client and server
+     * ({@code config/finesse_races/common.toml}).
+     */
+    public static final class Common {
+
+        public final ForgeConfigSpec.BooleanValue enableTelemetry;
+        public final ForgeConfigSpec.BooleanValue fixVanillaMiningFatigue;
+
+        /**
+         * Registers all common gameplay, telemetry, and vanilla bugfix options.
+         */
+        public Common(ForgeConfigSpec.Builder builder) {
+            builder.push("Telemetry");
+
+            enableTelemetry = styledComment(builder,
+                    "Sends anonymous gameplay data (race selection, deaths, progression) to help balance races.",
+                    "No personal data or raw UUIDs are collected."
+            ).define("Enable Telemetry", true);
+
+            builder.pop();
+
+            builder.push("Fixes");
+
+            fixVanillaMiningFatigue = styledComment(builder,
+                    "Fixes vanilla bug MC-279819 where Mining Fatigue III+ slows mining 10x more than intended",
+                    "(0.0027 instead of 0.027), replacing it with Math.pow(0.3, level).",
+                    "Only needed for Minecraft versions prior to 26.3."
+            ).define("Fix Mining Fatigue", true);
+
+            builder.pop();
+        }
+    }
+
+    /**
+     * Client-only visual and interface configuration
+     * ({@code config/finesse_races/client.toml}).
+     */
+    public static final class Client {
+
+        /**
+         * Registers client-side visual, HUD, particle, and VFX options.
+         */
+        public Client(ForgeConfigSpec.Builder builder) {
+            builder.push("Visuals");
+            // TODO: Add toggles for race particles, first-person visibility, and afterimage VFX here
+            builder.pop();
+        }
     }
 }
