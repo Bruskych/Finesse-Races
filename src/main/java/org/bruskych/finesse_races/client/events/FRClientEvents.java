@@ -12,6 +12,7 @@ import net.minecraftforge.fml.common.Mod;
 import org.bruskych.finesse_races.client.gui.screens.RaceSelectionScreen;
 import org.bruskych.finesse_races.client.render.player.RaceSkinResolver;
 import org.bruskych.finesse_races.core.FinesseRaces;
+import org.bruskych.finesse_races.gameplay.abilities.core.ender_regen.RegenReserveManager;
 import org.bruskych.finesse_races.gameplay.races.core.RaceManager;
 
 /**
@@ -55,5 +56,6 @@ public class FRClientEvents {
     @SubscribeEvent
     public static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         RaceSkinResolver.clearCache();
+        RegenReserveManager.clearClientCache();
     }
 }

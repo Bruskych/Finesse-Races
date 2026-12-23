@@ -25,6 +25,7 @@ import org.bruskych.finesse_races.common.network.SyncPlayerRaceS2CPacket;
 import org.bruskych.finesse_races.common.network.SyncStarterKitsS2CPacket;
 import org.bruskych.finesse_races.core.FinesseRaces;
 import org.bruskych.finesse_races.core.telemetry.TelemetryManager;
+import org.bruskych.finesse_races.gameplay.abilities.core.ender_regen.RegenReserveManager;
 import org.bruskych.finesse_races.gameplay.conditions.PlayerConditionHandler;
 import org.bruskych.finesse_races.gameplay.races.core.AbstractRace;
 import org.bruskych.finesse_races.gameplay.races.core.RaceAttributeManager;
@@ -62,6 +63,8 @@ public class FRServerEvents {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             RaceManager.loadPlayerRace(serverPlayer);
 
+            RegenReserveManager.loadPlayerReserve(serverPlayer);
+
             // Sync starter kits before opening the race selection screen
             FRNetwork.sendToPlayer(new SyncStarterKitsS2CPacket(StarterKitManager.getAllKitsForSync()), serverPlayer);
 
@@ -71,6 +74,9 @@ public class FRServerEvents {
                 RaceAttributeManager.applyRaceAttributes(serverPlayer, race);
                 serverPlayer.refreshDimensions();
                 FRNetwork.sendToTrackingAndSelf(new SyncPlayerRaceS2CPacket(serverPlayer.getUUID(), race.getId()), serverPlayer);
+                if (race.getFoodSystemModifier() != null) {
+                    RegenReserveManager.syncToClient(serverPlayer, race.getFoodSystemModifier().getMaxReserve());
+                }
             } else {
                 // Set the selecting state explicitly when forcing the screen open on join
                 PlayerConditionHandler.setSelectingRace(serverPlayer, true);
@@ -86,8 +92,9 @@ public class FRServerEvents {
     @SubscribeEvent
     public static void onPlayerLeave(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            RegenReserveManager.unloadPlayerReserve(player);
             PlayerConditionHandler.setSelectingRace(player, false);
-            RaceManager.unloadPlayerRace(player); // Очистка кэша
+            RaceManager.unloadPlayerRace(player); // Clear cache
         }
     }
 
@@ -102,6 +109,9 @@ public class FRServerEvents {
             if (race != null) {
                 serverPlayer.refreshDimensions();
                 FRNetwork.sendToTrackingAndSelf(new SyncPlayerRaceS2CPacket(serverPlayer.getUUID(), race.getId()), serverPlayer);
+                if (race.getFoodSystemModifier() != null) {
+                    RegenReserveManager.syncToClient(serverPlayer, race.getFoodSystemModifier().getMaxReserve());
+                }
             }
         }
     }
@@ -117,6 +127,9 @@ public class FRServerEvents {
             AbstractRace race = RaceManager.getRaceOfPlayer(serverPlayer);
             if (race != null) {
                 FRNetwork.sendToTrackingAndSelf(new SyncPlayerRaceS2CPacket(serverPlayer.getUUID(), race.getId()), serverPlayer);
+                if (race.getFoodSystemModifier() != null) {
+                    RegenReserveManager.syncToClient(serverPlayer, race.getFoodSystemModifier().getMaxReserve());
+                }
             }
         }
     }
@@ -137,6 +150,15 @@ public class FRServerEvents {
 
         boolean kitGiven = original.getPersistentData().getBoolean(StarterKitHandler.NBT_STARTER_KIT_GIVEN);
         newPlayer.getPersistentData().putBoolean(StarterKitHandler.NBT_STARTER_KIT_GIVEN, kitGiven);
+
+        if (event.isWasDeath()) {
+            newPlayer.getPersistentData().putFloat(RegenReserveManager.NBT_REGEN_RESERVE, 0.0F);
+        } else {
+            float oldReserve = original.getPersistentData().getFloat(RegenReserveManager.NBT_REGEN_RESERVE);
+            newPlayer.getPersistentData().putFloat(RegenReserveManager.NBT_REGEN_RESERVE, oldReserve);
+        }
+        RegenReserveManager.unloadPlayerReserve(original);
+        RegenReserveManager.loadPlayerReserve(newPlayer);
 
         RaceManager.unloadPlayerRace(original);
         RaceManager.loadPlayerRace(newPlayer);

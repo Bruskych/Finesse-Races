@@ -19,6 +19,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import org.bruskych.finesse_races.core.FinesseRaces;
+import org.bruskych.finesse_races.gameplay.abilities.core.ender_regen.RegenReserveManager;
 import org.bruskych.finesse_races.gameplay.abilities.modifiers.*;
 import org.bruskych.finesse_races.gameplay.races.core.AbstractRace;
 import org.bruskych.finesse_races.gameplay.races.core.RaceManager;
@@ -55,6 +56,7 @@ public class AbilitiesServerEvents {
     public static void onServerStopped(ServerStoppedEvent event) {
         EVAPORATING_PEARLS.clear();
         RaceManager.clearServerCache();
+        RegenReserveManager.clearServerCache();
     }
 
     /**
