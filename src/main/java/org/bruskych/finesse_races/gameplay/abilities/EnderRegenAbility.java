@@ -164,7 +164,7 @@ public class EnderRegenAbility implements RaceAbility, IFoodSystemModifier, ITic
 
     @Override
     public AbilityCategory getCategory() {
-        return AbilityCategory.NEUTRAL;
+        return AbilityCategory.BENEFICIAL;
     }
 
     @Override
