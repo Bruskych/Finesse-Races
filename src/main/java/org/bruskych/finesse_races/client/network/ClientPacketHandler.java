@@ -1,12 +1,16 @@
 package org.bruskych.finesse_races.client.network;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.player.Player;
 
 import org.bruskych.finesse_races.client.gui.screens.RaceSelectionScreen;
+import org.bruskych.finesse_races.client.vfx.core.RaceVfxRegistry;
 import org.bruskych.finesse_races.gameplay.abilities.core.ender_regen.RegenReserveManager;
 import org.bruskych.finesse_races.gameplay.races.core.AbstractRace;
 import org.bruskych.finesse_races.gameplay.races.core.RaceManager;
+import org.bruskych.finesse_races.gameplay.races.vfx.IVfxEffectConfig;
+import org.bruskych.finesse_races.gameplay.races.vfx.VfxTrigger;
 
 import java.util.UUID;
 
@@ -48,6 +52,28 @@ public class ClientPacketHandler {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {
             RegenReserveManager.setClientReserve(mc.player.getUUID(), reserve, maxReserve);
+        }
+    }
+
+    /**
+     * Dispatches an incoming race VFX trigger on the client for the matching player.
+     */
+    public static void handleTriggerRaceVfx(
+            UUID playerUUID,
+            VfxTrigger trigger,
+            double x, double y, double z,
+            float bodyYaw, float headYaw, float headPitch
+    ) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        Player player = mc.level.getPlayerByUUID(playerUUID);
+        if (!(player instanceof AbstractClientPlayer clientPlayer)) return;
+
+        AbstractRace race = RaceManager.getRaceOfPlayer(clientPlayer);
+        if (race == null) return;
+
+        for (IVfxEffectConfig config : race.getVfxProfile().getEffects(trigger)) {
+            RaceVfxRegistry.dispatch(clientPlayer, race, config, x, y, z, bodyYaw, headYaw, headPitch);
         }
     }
 }

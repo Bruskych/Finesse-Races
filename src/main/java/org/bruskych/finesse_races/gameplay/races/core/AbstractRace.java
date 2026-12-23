@@ -12,6 +12,7 @@ import org.bruskych.finesse_races.gameplay.core.RaceFeature;
 import org.bruskych.finesse_races.gameplay.races.appearance.PlayerAppearanceProfile;
 import org.bruskych.finesse_races.gameplay.races.appearance.SeatedDimensionsCalculator;
 import org.bruskych.finesse_races.gameplay.races.particles.RaceParticleProfile;
+import org.bruskych.finesse_races.gameplay.races.vfx.RaceVfxProfile;
 import org.bruskych.finesse_races.gameplay.starter.RaceStarterKit;
 import org.bruskych.finesse_races.gameplay.traits.core.RaceTrait;
 import org.bruskych.finesse_races.gameplay.traits.modifiers.*;
@@ -217,6 +218,9 @@ public abstract class AbstractRace {
 
     // Ambient particle profile (defaults to no particles)
     public RaceParticleProfile getParticleProfile() { return RaceParticleProfile.EMPTY; }
+
+    // Event-driven visual effects profile (afterimages, camera shake, etc.)
+    public RaceVfxProfile getVfxProfile() { return RaceVfxProfile.EMPTY; }
 
     // =========================================================================
     // --- DISPLAY & GUI SETTINGS ---

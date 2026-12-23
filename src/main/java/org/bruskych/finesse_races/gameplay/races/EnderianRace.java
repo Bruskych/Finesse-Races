@@ -3,8 +3,10 @@ package org.bruskych.finesse_races.gameplay.races;
 import java.util.List;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Pose;
 
+import org.bruskych.finesse_races.core.FinesseRaces;
 import org.bruskych.finesse_races.core.init.FineParticles;
 import org.bruskych.finesse_races.gameplay.abilities.*;
 import org.bruskych.finesse_races.gameplay.races.appearance.PlayerAppearanceProfile;
@@ -14,6 +16,9 @@ import org.bruskych.finesse_races.gameplay.races.core.AbstractRace;
 import org.bruskych.finesse_races.gameplay.races.particles.ParticleEmitterConfig;
 import org.bruskych.finesse_races.gameplay.races.particles.ParticlePatternType;
 import org.bruskych.finesse_races.gameplay.races.particles.RaceParticleProfile;
+import org.bruskych.finesse_races.gameplay.races.vfx.AfterimageConfig;
+import org.bruskych.finesse_races.gameplay.races.vfx.RaceVfxProfile;
+import org.bruskych.finesse_races.gameplay.races.vfx.VfxTrigger;
 import org.bruskych.finesse_races.gameplay.traits.*;
 import org.bruskych.finesse_races.gameplay.traits.core.RaceTrait;
 
@@ -54,6 +59,25 @@ public class EnderianRace extends AbstractRace {
     @Override
     public RaceParticleProfile getParticleProfile() {
         return PARTICLES;
+    }
+
+    // VISUAL EFFECTS
+    private static final ResourceLocation AFTERIMAGE_TEXTURE =
+            ResourceLocation.fromNamespaceAndPath(FinesseRaces.MOD_ID, "textures/vfx/enderian_afterimage.png");
+
+    private static final RaceVfxProfile VFX = RaceVfxProfile.builder()
+            .on(VfxTrigger.ON_TELEPORT, AfterimageConfig.builder()
+                    .texture(AFTERIMAGE_TEXTURE)
+                    .durationTicks(20)
+                    .color(0xFFFFFF)
+                    .startAlpha(0.45F)
+                    .shakeIntensity(0.04F)
+                    .build())
+            .build();
+
+    @Override
+    public RaceVfxProfile getVfxProfile() {
+        return VFX;
     }
 
     // ABILITIES

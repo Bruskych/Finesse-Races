@@ -75,6 +75,11 @@ public class FRNetwork {
                 .encoder(SyncRegenReserveS2CPacket::encode)
                 .consumerMainThread(SyncRegenReserveS2CPacket::handle)
                 .add();
+        net.messageBuilder(TriggerRaceVfxS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(TriggerRaceVfxS2CPacket::decode)
+                .encoder(TriggerRaceVfxS2CPacket::encode)
+                .consumerMainThread(TriggerRaceVfxS2CPacket::handle)
+                .add();
     }
 
     /**
