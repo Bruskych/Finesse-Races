@@ -15,6 +15,7 @@ import org.bruskych.finesse_races.client.render.player.RaceSkinResolver;
 import org.bruskych.finesse_races.core.FinesseRaces;
 import org.bruskych.finesse_races.gameplay.abilities.core.ender_regen.RegenReserveManager;
 import org.bruskych.finesse_races.gameplay.abilities.core.ender_sleep.StandingSleepManager;
+import org.bruskych.finesse_races.gameplay.abilities.core.psychosis.PsychosisManager;
 import org.bruskych.finesse_races.gameplay.races.core.RaceManager;
 
 /**
@@ -49,6 +50,7 @@ public class FRClientEvents {
                 RaceManager.removeClientPlayer(player.getUUID());
                 CustomSkinClientManager.releasePlayerTextures(player.getUUID());
                 StandingSleepManager.removeClientPlayer(player.getUUID());
+                PsychosisManager.removeClientPlayer(player.getUUID());
             }
         }
     }
@@ -63,6 +65,7 @@ public class FRClientEvents {
         RegenReserveManager.clearClientCache();
         CustomSkinClientManager.clearAll();
         StandingSleepManager.clearClientState();
+        PsychosisManager.clearClientState();
     }
 
     /**

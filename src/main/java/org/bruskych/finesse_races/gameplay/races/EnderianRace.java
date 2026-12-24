@@ -87,6 +87,7 @@ public class EnderianRace extends AbstractRace {
             new WaterDamageAbility(1.0F, 2.0F),
             new HeatResistanceAbility(0.5F, true, true),
             new EnderPearlMasteryAbility(1.5F, true, true),
+            new EnderPsychosisAbility(32.0D, 0.025F, 0.06F, 0.50F),
             new EnderRegenAbility(20.0F, 1.0F, 10, 1.0F, 1.25F, 0.2F)
     );
 

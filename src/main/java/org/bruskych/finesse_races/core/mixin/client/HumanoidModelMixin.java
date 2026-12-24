@@ -11,6 +11,7 @@ import net.minecraft.world.entity.player.Player;
 
 import org.bruskych.finesse_races.client.render.player.FirstPersonHandController;
 import org.bruskych.finesse_races.gameplay.abilities.core.ender_sleep.StandingSleepManager;
+import org.bruskych.finesse_races.gameplay.abilities.core.psychosis.PsychosisManager;
 import org.bruskych.finesse_races.gameplay.races.appearance.PlayerAppearanceProfile;
 import org.bruskych.finesse_races.gameplay.races.appearance.PlayerBodyPart;
 import org.bruskych.finesse_races.gameplay.races.appearance.PlayerLimbProfile;
@@ -98,9 +99,10 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
             return;
         }
 
+        float psychosisIntensity = PsychosisManager.getIntensity(player);
         boolean isStandingSleeping = StandingSleepManager.isStandingSleeping(player);
         PlayerAppearanceProfile profile = race.getAppearanceProfile();
-        if (!profile.hasVisualModifications() && !isStandingSleeping) {
+        if (!profile.hasVisualModifications() && !isStandingSleeping && psychosisIntensity <= 0.01F) {
             return;
         }
         this.finesseRaces$poseModified = true;
@@ -170,6 +172,19 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
         // Additive slow circular head sway while sleeping (compatible with EMF/ETF, sitting, crawling, swimming, elytra)
         if (isStandingSleeping) {
             applyStandingSleepHeadMotion(player, ageInTicks);
+        }
+
+        if (psychosisIntensity > 0.01F) {
+            float jitter = psychosisIntensity * 0.14F;
+            float dx = Mth.sin(ageInTicks * 3.7F) * jitter;
+            float dy = Mth.cos(ageInTicks * 4.3F) * jitter * 1.4F;
+            float dz = Mth.sin(ageInTicks * 5.1F) * jitter;
+            this.head.xRot += dx;
+            this.head.yRot += dy;
+            this.head.zRot += dz;
+            this.hat.xRot += dx;
+            this.hat.yRot += dy;
+            this.hat.zRot += dz;
         }
     }
 

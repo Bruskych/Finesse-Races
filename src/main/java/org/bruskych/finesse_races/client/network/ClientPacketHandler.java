@@ -10,6 +10,7 @@ import org.bruskych.finesse_races.client.render.player.CustomSkinClientManager;
 import org.bruskych.finesse_races.client.vfx.core.RaceVfxRegistry;
 import org.bruskych.finesse_races.gameplay.abilities.core.ender_regen.RegenReserveManager;
 import org.bruskych.finesse_races.gameplay.abilities.core.ender_sleep.StandingSleepManager;
+import org.bruskych.finesse_races.gameplay.abilities.core.psychosis.PsychosisManager;
 import org.bruskych.finesse_races.gameplay.races.core.AbstractRace;
 import org.bruskych.finesse_races.gameplay.races.core.RaceManager;
 import org.bruskych.finesse_races.gameplay.races.vfx.IVfxEffectConfig;
@@ -102,5 +103,12 @@ public class ClientPacketHandler {
                 sleepScreen.closeFromServer();
             }
         }
+    }
+
+    /**
+     * Updates a player's synced psychosis intensity on the client.
+     */
+    public static void handleSyncPsychosis(UUID playerUUID, float intensity) {
+        PsychosisManager.setClientIntensity(playerUUID, intensity);
     }
 }

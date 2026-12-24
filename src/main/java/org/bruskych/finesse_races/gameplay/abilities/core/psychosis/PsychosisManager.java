@@ -1,0 +1,337 @@
+package org.bruskych.finesse_races.gameplay.abilities.core.psychosis;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.EntityTeleportEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import org.bruskych.finesse_races.common.network.FRNetwork;
+import org.bruskych.finesse_races.common.network.SyncPsychosisS2CPacket;
+import org.bruskych.finesse_races.core.FinesseRaces;
+import org.bruskych.finesse_races.gameplay.races.core.AbstractRace;
+import org.bruskych.finesse_races.gameplay.races.core.RaceManager;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Manages server-side eye-contact detection, psychosis intensity [0.0..1.0],
+ * involuntary melee attacks, peak-intensity teleportation, and client state syncing.
+ */
+@Mod.EventBusSubscriber(modid = FinesseRaces.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class PsychosisManager {
+
+    // Cooldown between forced psychosis teleports (60 ticks = 3 seconds)
+    private static final long TELEPORT_COOLDOWN_TICKS = 60L;
+
+    // Grace period of continuous eye contact before psychosis starts building (10 ticks = 0.5 seconds)
+    private static final int STARE_GRACE_TICKS = 0;
+
+    private static final Map<UUID, Integer> SERVER_STARE_TICKS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Float> SERVER_INTENSITY = new ConcurrentHashMap<>();
+    private static final Map<UUID, Float> CLIENT_INTENSITY = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> LAST_TELEPORT_TIME = new ConcurrentHashMap<>();
+
+    /**
+     * Prevents instantiation of this static manager.
+     */
+    private PsychosisManager() {
+    }
+
+    /**
+     * Returns the current psychosis intensity {@code [0.0, 1.0]} for a player on their active side.
+     */
+    public static float getIntensity(Player player) {
+        if (player == null) {
+            return 0.0F;
+        }
+        boolean isClient = player.level() != null && player.level().isClientSide();
+        return (isClient ? CLIENT_INTENSITY : SERVER_INTENSITY).getOrDefault(player.getUUID(), 0.0F);
+    }
+
+    /**
+     * Updates a player's synced psychosis intensity on the client.
+     */
+    public static void setClientIntensity(UUID playerUuid, float intensity) {
+        if (intensity <= 0.001F) {
+            CLIENT_INTENSITY.remove(playerUuid);
+        } else {
+            CLIENT_INTENSITY.put(playerUuid, Mth.clamp(intensity, 0.0F, 1.0F));
+        }
+    }
+
+    /**
+     * Removes a single player's cached client psychosis intensity.
+     */
+    public static void removeClientPlayer(UUID playerUuid) {
+        CLIENT_INTENSITY.remove(playerUuid);
+    }
+
+    /**
+     * Clears all client-side psychosis intensities on disconnect.
+     */
+    public static void clearClientState() {
+        CLIENT_INTENSITY.clear();
+    }
+
+    /**
+     * Processes eye contact, intensity buildup/decay, involuntary attacks, and peak teleportation.
+     */
+    public static void tickPlayer(
+            Player rawPlayer,
+            double maxDistance,
+            float buildupPerTick,
+            float decayPerTick,
+            float attackThreshold
+    ) {
+        if (!(rawPlayer instanceof ServerPlayer player)) {
+            return;
+        }
+
+        UUID uuid = player.getUUID();
+        if (!player.isAlive() || player.isSpectator() || player.isCreative()) {
+            SERVER_STARE_TICKS.remove(uuid);
+            updateIntensity(player, 0.0F);
+            return;
+        }
+
+        LivingEntity staringEntity = findMutualEyeContactTarget(player, maxDistance);
+        float current = SERVER_INTENSITY.getOrDefault(uuid, 0.0F);
+
+        if (staringEntity != null) {
+            int stareTicks = SERVER_STARE_TICKS.getOrDefault(uuid, 0) + 1;
+            SERVER_STARE_TICKS.put(uuid, stareTicks);
+
+            // Wait 0.5 seconds of continuous eye contact before starting shake/noise
+            if (stareTicks < STARE_GRACE_TICKS) {
+                return;
+            }
+
+            float next = Mth.clamp(current + buildupPerTick, 0.0F, 1.0F);
+            updateIntensity(player, next);
+
+            double reach = player.getEntityReach();
+            double distSqr = player.getEyePosition().distanceToSqr(staringEntity.getEyePosition());
+
+            if (distSqr <= reach * reach) {
+                // Within melee reach: involuntarily attack with the main-hand item on cooldown
+                if (next >= attackThreshold && player.getAttackStrengthScale(0.5F) >= 0.9F) {
+                    player.swing(InteractionHand.MAIN_HAND, true);
+                    player.attack(staringEntity);
+                }
+            } else if (next >= 1.0F) {
+                // Out of melee reach at peak intensity: teleport directly in front of the observer's eyes
+                tryPsychosisTeleport(player, staringEntity);
+            }
+        } else {
+            SERVER_STARE_TICKS.remove(uuid);
+            if (current > 0.0F) {
+                float next = Math.max(0.0F, current - decayPerTick);
+                updateIntensity(player, next);
+            }
+        }
+    }
+
+    /**
+     * Finds the closest non-Ender living entity within {@code maxDistance} that shares mutual
+     * direct eye contact and unobstructed line of sight with the player.
+     */
+    private static LivingEntity findMutualEyeContactTarget(ServerPlayer player, double maxDistance) {
+        Vec3 playerEyes = player.getEyePosition();
+        Vec3 playerLook = player.getViewVector(1.0F).normalize();
+
+        // Narrow search box along the player's view ray instead of scanning behind the player
+        AABB searchBox = player.getBoundingBox().expandTowards(playerLook.scale(maxDistance)).inflate(2.0D);
+        List<LivingEntity> candidates = player.level().getEntitiesOfClass(
+                LivingEntity.class,
+                searchBox,
+                entity -> isEligibleObserver(player, entity)
+        );
+
+        LivingEntity closest = null;
+        double closestDistSqr = maxDistance * maxDistance;
+
+        for (LivingEntity entity : candidates) {
+            Vec3 entityEyes = entity.getEyePosition();
+            Vec3 playerToEntity = entityEyes.subtract(playerEyes);
+            double distSqr = playerToEntity.lengthSqr();
+            if (distSqr < 0.01D || distSqr > closestDistSqr) {
+                continue;
+            }
+
+            double dist = Math.sqrt(distSqr);
+            Vec3 dirPlayerToEntity = playerToEntity.scale(1.0D / dist);
+
+            // 1. Player is looking directly at the entity's eyes (vanilla Enderman cone tolerance)
+            double playerDot = playerLook.dot(dirPlayerToEntity);
+            double tolerance = 1.0D - (0.045D / Math.max(1.0D, dist));
+            if (playerDot < tolerance) {
+                continue;
+            }
+
+            // 2. Entity is looking directly back into the player's eyes
+            Vec3 entityLook = entity.getViewVector(1.0F).normalize();
+            double entityDot = entityLook.dot(dirPlayerToEntity.scale(-1.0D));
+            if (entityDot < tolerance) {
+                continue;
+            }
+
+            // 3. No solid blocks obstructing the line of sight
+            if (!player.hasLineOfSight(entity)) {
+                continue;
+            }
+
+            closest = entity;
+            closestDistSqr = distSqr;
+        }
+
+        return closest;
+    }
+
+    /**
+     * Returns {@code true} if the entity can trigger psychosis (excludes Endermen, Enderian players,
+     * spectators, invisible entities, and dead entities).
+     */
+    private static boolean isEligibleObserver(ServerPlayer self, LivingEntity entity) {
+        if (entity == self || !entity.isAlive() || entity.isSpectator() || entity.isInvisible()) {
+            return false;
+        }
+        if (entity instanceof EnderMan) {
+            return false;
+        }
+        if (entity instanceof Player otherPlayer) {
+            AbstractRace otherRace = RaceManager.getRaceOfPlayer(otherPlayer);
+            if (otherRace != null && "enderian".equals(otherRace.getId())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Teleports the player directly in front of the staring entity's eyes (from any state:
+     * riding, flying, swimming) with Enderman sound, portal particles, and afterimage VFX.
+     */
+    private static void tryPsychosisTeleport(ServerPlayer player, LivingEntity target) {
+        ServerLevel level = player.serverLevel();
+        long now = level.getGameTime();
+        Long lastTp = LAST_TELEPORT_TIME.get(player.getUUID());
+        if (lastTp != null && (now - lastTp) < TELEPORT_COOLDOWN_TICKS) {
+            return;
+        }
+
+        // Compute a safe spot ~1.4 blocks directly in front of the target's gaze
+        Vec3 targetLookHoriz = new Vec3(target.getViewVector(1.0F).x, 0.0D, target.getViewVector(1.0F).z);
+        if (targetLookHoriz.lengthSqr() < 1.0E-4D) {
+            targetLookHoriz = player.position().subtract(target.position()).multiply(1.0D, 0.0D, 1.0D);
+        }
+        targetLookHoriz = targetLookHoriz.normalize();
+
+        double destX = target.getX() + targetLookHoriz.x * 1.4D;
+        double destY = target.getY();
+        double destZ = target.getZ() + targetLookHoriz.z * 1.4D;
+
+        // Fallback to target's exact position if the spot in front is blocked by a solid wall
+        BlockPos destBlock = BlockPos.containing(destX, destY, destZ);
+        if (!level.getBlockState(destBlock).getCollisionShape(level, destBlock).isEmpty()) {
+            destX = target.getX();
+            destY = target.getY();
+            destZ = target.getZ();
+        }
+
+        // Dismount or stop elytra flight so the teleport works cleanly from any state
+        if (player.isPassenger()) {
+            player.stopRiding();
+        }
+        if (player.isFallFlying()) {
+            player.stopFallFlying();
+        }
+
+        // Fire Forge's EnderEntity teleport event so RaceVfxServerHandler spawns our ghost afterimage
+        EntityTeleportEvent.EnderEntity tpEvent = new EntityTeleportEvent.EnderEntity(player, destX, destY, destZ);
+        if (MinecraftForge.EVENT_BUS.post(tpEvent)) {
+            return;
+        }
+
+        LAST_TELEPORT_TIME.put(player.getUUID(), now);
+
+        double oldX = player.getX();
+        double oldY = player.getY();
+        double oldZ = player.getZ();
+        double halfHeight = player.getBbHeight() * 0.5D;
+
+        // Origin sound & portal particles
+        level.playSound(null, oldX, oldY, oldZ, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
+        level.sendParticles(ParticleTypes.PORTAL, oldX, oldY + halfHeight, oldZ, 24, 0.35D, 0.6D, 0.35D, 0.15D);
+
+        // Aim the player directly into the target's eyes upon arrival
+        double finalX = tpEvent.getTargetX();
+        double finalY = tpEvent.getTargetY();
+        double finalZ = tpEvent.getTargetZ();
+        Vec3 lookDir = target.getEyePosition().subtract(finalX, finalY + player.getEyeHeight(), finalZ);
+        float yaw = (float) (Mth.atan2(lookDir.z, lookDir.x) * (180.0D / Math.PI)) - 90.0F;
+        float pitch = (float) (-(Mth.atan2(lookDir.y, Math.hypot(lookDir.x, lookDir.z)) * (180.0D / Math.PI)));
+
+        player.teleportTo(level, finalX, finalY, finalZ, yaw, pitch);
+
+        // Destination sound & portal particles
+        level.playSound(null, finalX, finalY, finalZ, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
+        level.sendParticles(ParticleTypes.PORTAL, finalX, finalY + halfHeight, finalZ, 24, 0.35D, 0.6D, 0.35D, 0.15D);
+
+        // Immediately swing and strike the observer
+        player.swing(InteractionHand.MAIN_HAND, true);
+        player.attack(target);
+    }
+
+    /**
+     * Updates the server intensity cache and syncs to tracking clients only when changed.
+     */
+    private static void updateIntensity(ServerPlayer player, float value) {
+        UUID uuid = player.getUUID();
+        float clamped = (value < 0.005F) ? 0.0F : Mth.clamp(value, 0.0F, 1.0F);
+        Float previous = (clamped == 0.0F) ? SERVER_INTENSITY.remove(uuid) : SERVER_INTENSITY.put(uuid, clamped);
+
+        float prevVal = (previous != null) ? previous : 0.0F;
+        if (Math.abs(prevVal - clamped) > 0.01F || (clamped == 0.0F && prevVal > 0.0F)) {
+            FRNetwork.sendToTrackingAndSelf(new SyncPsychosisS2CPacket(uuid, clamped), player);
+        }
+    }
+
+    /**
+     * Cleans up server state when a player logs out.
+     */
+    @SubscribeEvent
+    public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        UUID uuid = event.getEntity().getUUID();
+        SERVER_STARE_TICKS.remove(uuid);
+        SERVER_INTENSITY.remove(uuid);
+        LAST_TELEPORT_TIME.remove(uuid);
+    }
+
+    /**
+     * Clears all server psychosis caches when the server stops.
+     */
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        SERVER_STARE_TICKS.clear();
+        SERVER_INTENSITY.clear();
+        LAST_TELEPORT_TIME.clear();
+    }
+}

@@ -80,5 +80,8 @@
   "ability.finesse_races.ender_regen.desc": "Enderan nemá ukazovateľ hladu — namiesto neho sa zobrazuje zásoba prirodzenej regenerácie. Jedlo túto zásobu dopĺňa a pri prázdnom ukazovateli sa regenerácia jednoducho zastaví.",
 
   "ability.finesse_races.ender_sleep.title": "Inemuri",
-  "ability.finesse_races.ender_sleep.desc": "Nemôže spať v posteliach ani na podobnom nábytku a nastavovať si nimi bod znovuzrodenia, no dokáže zaspať postojačky kdekoľvek v Nadsvete. Pokus zaspať v Netheri alebo Ende môže dopadnúť zle."
+  "ability.finesse_races.ender_sleep.desc": "Nemôže spať v posteliach ani na podobnom nábytku a nastavovať si nimi bod znovuzrodenia, no dokáže zaspať postojačky kdekoľvek v Nadsvete. Pokus zaspať v Netheri alebo Ende môže dopadnúť zle.",
+
+  "ability.finesse_races.ender_psychosis.title": "Psychóza",
+  "ability.finesse_races.ender_psychosis.desc": "Priamy očný kontakt s akoukoľvek živou bytosťou (okrem Endermanov a iných Enderianov) do 32 blokov vyvoláva silnejúce chvenie a biely šum. Zblízka postava cieľ samovoľne udrie a na diaľku sa pri vrchole šumu teleportuje priamo pred jeho oči a zaútočí."
 }

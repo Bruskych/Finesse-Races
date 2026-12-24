@@ -105,6 +105,11 @@ public class FRNetwork {
                 .encoder(SyncStandingSleepS2CPacket::encode)
                 .consumerMainThread(SyncStandingSleepS2CPacket::handle)
                 .add();
+        net.messageBuilder(SyncPsychosisS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(SyncPsychosisS2CPacket::decode)
+                .encoder(SyncPsychosisS2CPacket::encode)
+                .consumerMainThread(SyncPsychosisS2CPacket::handle)
+                .add();
     }
 
     /**

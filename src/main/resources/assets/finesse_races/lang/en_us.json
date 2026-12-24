@@ -80,5 +80,8 @@
   "ability.finesse_races.ender_regen.desc": "Enderians have no hunger bar; instead, a natural regeneration reserve is displayed in its place. Food replenishes this reserve, and when the bar is empty, regeneration simply stops.",
 
   "ability.finesse_races.ender_sleep.title": "Inemuri",
-  "ability.finesse_races.ender_sleep.desc": "Cannot sleep in beds or similar furniture, nor set a respawn point with them, but can fall asleep standing anywhere in the Overworld. Attempting to sleep in the Nether or the End may end badly."
+  "ability.finesse_races.ender_sleep.desc": "Cannot sleep in beds or similar furniture, nor set a respawn point with them, but can fall asleep standing anywhere in the Overworld. Attempting to sleep in the Nether or the End may end badly.",
+
+  "ability.finesse_races.ender_psychosis.title": "Psychosis",
+  "ability.finesse_races.ender_psychosis.desc": "Direct eye contact with any living creature (except Endermen and other Enderians) within 32 blocks triggers escalating screen shake, head trembling, and static noise. You involuntarily strike them when in reach, or teleport right in front of their eyes at peak intensity."
 }

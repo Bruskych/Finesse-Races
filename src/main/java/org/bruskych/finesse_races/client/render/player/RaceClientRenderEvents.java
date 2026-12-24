@@ -9,6 +9,7 @@ import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import org.bruskych.finesse_races.client.vfx.psychosis.PsychosisClientHandler;
 import org.bruskych.finesse_races.core.FinesseRaces;
 
 /**
@@ -41,6 +42,7 @@ public final class RaceClientRenderEvents {
     public static void onRegisterReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> {
             CustomSkinClientManager.ensureDirectoriesAndExportTemplates(resourceManager);
+            PsychosisClientHandler.reloadPalette(resourceManager);
             RaceSkinResolver.clearCache();
             RaceModelCache.clearCache();
             ArmTransformCalculator.clearCache();
