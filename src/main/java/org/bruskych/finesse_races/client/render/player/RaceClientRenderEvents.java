@@ -40,9 +40,11 @@ public final class RaceClientRenderEvents {
     @SubscribeEvent
     public static void onRegisterReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> {
+            CustomSkinClientManager.ensureDirectoriesAndExportTemplates(resourceManager);
             RaceSkinResolver.clearCache();
             RaceModelCache.clearCache();
             ArmTransformCalculator.clearCache();
+            CustomSkinClientManager.uploadLocalSkinsIfConnected();
         });
     }
 }

@@ -5,6 +5,7 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.player.Player;
 
 import org.bruskych.finesse_races.client.gui.screens.RaceSelectionScreen;
+import org.bruskych.finesse_races.client.render.player.CustomSkinClientManager;
 import org.bruskych.finesse_races.client.vfx.core.RaceVfxRegistry;
 import org.bruskych.finesse_races.gameplay.abilities.core.ender_regen.RegenReserveManager;
 import org.bruskych.finesse_races.gameplay.races.core.AbstractRace;
@@ -12,6 +13,7 @@ import org.bruskych.finesse_races.gameplay.races.core.RaceManager;
 import org.bruskych.finesse_races.gameplay.races.vfx.IVfxEffectConfig;
 import org.bruskych.finesse_races.gameplay.races.vfx.VfxTrigger;
 
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -75,5 +77,12 @@ public class ClientPacketHandler {
         for (IVfxEffectConfig config : race.getVfxProfile().getEffects(trigger)) {
             RaceVfxRegistry.dispatch(clientPlayer, race, config, x, y, z, bodyYaw, headYaw, headPitch);
         }
+    }
+
+    /**
+     * Applies a player's synced custom skin textures on the client.
+     */
+    public static void handleSyncCustomSkins(UUID playerUUID, Map<String, byte[]> skins) {
+        CustomSkinClientManager.applySyncedSkins(playerUUID, skins);
     }
 }

@@ -80,6 +80,21 @@ public class FRNetwork {
                 .encoder(TriggerRaceVfxS2CPacket::encode)
                 .consumerMainThread(TriggerRaceVfxS2CPacket::handle)
                 .add();
+        net.messageBuilder(RequestStandingSleepC2SPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+                .decoder(RequestStandingSleepC2SPacket::decode)
+                .encoder(RequestStandingSleepC2SPacket::encode)
+                .consumerMainThread(RequestStandingSleepC2SPacket::handle)
+                .add();
+        net.messageBuilder(UploadCustomSkinsC2SPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+                .decoder(UploadCustomSkinsC2SPacket::decode)
+                .encoder(UploadCustomSkinsC2SPacket::encode)
+                .consumerMainThread(UploadCustomSkinsC2SPacket::handle)
+                .add();
+        net.messageBuilder(SyncCustomSkinsS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(SyncCustomSkinsS2CPacket::decode)
+                .encoder(SyncCustomSkinsS2CPacket::encode)
+                .consumerMainThread(SyncCustomSkinsS2CPacket::handle)
+                .add();
     }
 
     /**

@@ -18,6 +18,7 @@ import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import org.bruskych.finesse_races.common.skins.CustomSkinServerRegistry;
 import org.bruskych.finesse_races.core.FinesseRaces;
 import org.bruskych.finesse_races.gameplay.abilities.core.ender_regen.RegenReserveManager;
 import org.bruskych.finesse_races.gameplay.abilities.modifiers.*;
@@ -57,6 +58,7 @@ public class AbilitiesServerEvents {
         EVAPORATING_PEARLS.clear();
         RaceManager.clearServerCache();
         RegenReserveManager.clearServerCache();
+        CustomSkinServerRegistry.clearAll();
     }
 
     /**

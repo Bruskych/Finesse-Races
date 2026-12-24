@@ -20,7 +20,7 @@ import java.util.UUID;
 
 /**
  * Resolves and caches race body part textures per player.
- * Lookup order: {@code custom/<uuid>/<part>.png} -> {@code vanilla/<skin>/<part>.png} -> {@code default/<part>.png}.
+ * Lookup order: {@code finesse_races/skins/<race_id>/<part>.png} -> {@code vanilla/<skin>/<part>.png} -> {@code default/<part>.png}.
  * Returns {@code null} when missing so renderers can fall back to vanilla parts.
  */
 public final class RaceSkinResolver {
@@ -120,10 +120,10 @@ public final class RaceSkinResolver {
                 : null;
 
         // Automatically detect optional *_e.png emissive overlays next to each resolved base texture
-        ResourceLocation headEmissive = resolveEmissiveTexture(resourceManager, headTexture);
-        ResourceLocation bodyEmissive = resolveEmissiveTexture(resourceManager, bodyTexture);
-        ResourceLocation legsEmissive = resolveEmissiveTexture(resourceManager, legsTexture);
-        ResourceLocation armsEmissive = resolveEmissiveTexture(resourceManager, armsTexture);
+        ResourceLocation headEmissive = resolveEmissiveTexture(resourceManager, playerUuid, raceId, "head", headTexture);
+        ResourceLocation bodyEmissive = resolveEmissiveTexture(resourceManager, playerUuid, raceId, "body", bodyTexture);
+        ResourceLocation legsEmissive = resolveEmissiveTexture(resourceManager, playerUuid, raceId, "legs", legsTexture);
+        ResourceLocation armsEmissive = resolveEmissiveTexture(resourceManager, playerUuid, raceId, armsPartName, armsTexture);
 
         ResolvedLimbTextures resolved = new ResolvedLimbTextures(
                 headTexture, bodyTexture, legsTexture, armsTexture,
@@ -139,10 +139,19 @@ public final class RaceSkinResolver {
      */
     private static ResourceLocation resolveEmissiveTexture(
             ResourceManager resourceManager,
+            UUID playerUuid,
+            String raceId,
+            String partName,
             ResourceLocation baseTexture
     ) {
         if (baseTexture == null) {
             return null;
+        }
+
+        // If base came from a synced custom skin, look up its matching synced "<part>_e" texture
+        ResourceLocation syncedBase = CustomSkinClientManager.getCustomTexture(playerUuid, raceId, partName);
+        if (syncedBase != null && syncedBase.equals(baseTexture)) {
+            return CustomSkinClientManager.getCustomTexture(playerUuid, raceId, partName + "_e");
         }
 
         String path = baseTexture.getPath();
@@ -150,13 +159,11 @@ public final class RaceSkinResolver {
             return null;
         }
 
-        // Convert ".../arms_wide.png" -> ".../arms_wide_e.png"
         String emissivePath = path.substring(0, path.length() - 4) + EMISSIVE_SUFFIX;
         ResourceLocation emissiveLocation = ResourceLocation.fromNamespaceAndPath(
                 baseTexture.getNamespace(),
                 emissivePath
         );
-
         return resourceExists(resourceManager, emissiveLocation) ? emissiveLocation : null;
     }
 
@@ -170,17 +177,12 @@ public final class RaceSkinResolver {
             String vanillaSkinName,
             String partName
     ) {
-        // TODO: Delete UUID folder system, only - custom/part.png
         // TODO: Create 3 layer for Default texture (ghost effect)
 
-        // 1. Player-specific override by UUID
-        String uuidString = playerUuid.toString().toLowerCase(Locale.ROOT);
-        ResourceLocation playerSpecific = ResourceLocation.fromNamespaceAndPath(
-                FinesseRaces.MOD_ID,
-                TEXTURE_BASE_PATH + raceId + "/custom/" + uuidString + "/" + partName + ".png"
-        );
-        if (resourceExists(resourceManager, playerSpecific)) {
-            return playerSpecific;
+        // 1. Personal synced skin from finesse_races/skins/<race_id>/<part>.png
+        ResourceLocation syncedCustom = CustomSkinClientManager.getCustomTexture(playerUuid, raceId, partName);
+        if (syncedCustom != null) {
+            return syncedCustom;
         }
 
         // 2. Built-in vanilla skin variant match (e.g., vanilla/steve/legs.png, vanilla/alex/arms_slim.png)

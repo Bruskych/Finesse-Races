@@ -10,6 +10,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import org.bruskych.finesse_races.client.gui.screens.RaceSelectionScreen;
+import org.bruskych.finesse_races.client.render.player.CustomSkinClientManager;
 import org.bruskych.finesse_races.client.render.player.RaceSkinResolver;
 import org.bruskych.finesse_races.core.FinesseRaces;
 import org.bruskych.finesse_races.gameplay.abilities.core.ender_regen.RegenReserveManager;
@@ -45,6 +46,7 @@ public class FRClientEvents {
             // Keep our own cached race when changing dimensions; only evict other players
             if (player != Minecraft.getInstance().player) {
                 RaceManager.removeClientPlayer(player.getUUID());
+                CustomSkinClientManager.releasePlayerTextures(player.getUUID());
             }
         }
     }
@@ -57,5 +59,14 @@ public class FRClientEvents {
     public static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         RaceSkinResolver.clearCache();
         RegenReserveManager.clearClientCache();
+        CustomSkinClientManager.clearAll();
+    }
+
+    /**
+     * Uploads the local player's custom skins from disk when joining a world or server.
+     */
+    @SubscribeEvent
+    public static void onClientLogin(ClientPlayerNetworkEvent.LoggingIn event) {
+        CustomSkinClientManager.uploadLocalSkinsIfConnected();
     }
 }

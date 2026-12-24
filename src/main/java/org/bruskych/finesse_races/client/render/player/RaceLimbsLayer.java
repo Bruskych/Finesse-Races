@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.client.renderer.LightTexture;
 
@@ -102,92 +103,133 @@ public class RaceLimbsLayer extends RenderLayer<AbstractClientPlayer, PlayerMode
         RaceLimbGeometryBuilder.BakedRaceLimbs baked = RaceModelCache.getOrBuild(race, this.slim);
         RaceSkinResolver.ResolvedLimbTextures textures = RaceSkinResolver.resolve(player, race, this.slim);
 
-        // Head base and hat overlay (+ optional emissive pass)
+        // Head: 1st layer (base + emissive), then 2nd layer hat (base + emissive)
         if (profile.replacesHead() && textures.headTexture() != null) {
-            VertexConsumer headConsumer = bufferSource.getBuffer(RenderType.entityTranslucent(textures.headTexture()));
-            renderSyncedPart(baked.head(), parentModel.head, poseStack, headConsumer, packedLight, overlayCoords, alpha);
+            renderPartWithEmissive(
+                    baked.head(), parentModel.head,
+                    textures.headTexture(), textures.headEmissive(),
+                    poseStack, bufferSource, packedLight, overlayCoords, alpha
+            );
             if (player.isModelPartShown(PlayerModelPart.HAT)) {
-                renderSyncedPart(baked.hat(), parentModel.hat, poseStack, headConsumer, packedLight, overlayCoords, alpha);
-            }
-
-            if (textures.headEmissive() != null) {
-                VertexConsumer emissive = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(textures.headEmissive(), false));
-                renderSyncedPart(baked.head(), parentModel.head, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
-                if (player.isModelPartShown(PlayerModelPart.HAT)) {
-                    renderSyncedPart(baked.hat(), parentModel.hat, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
-                }
+                renderPartWithEmissive(
+                        baked.hat(), parentModel.hat,
+                        textures.headTexture(), textures.headEmissive(),
+                        poseStack, bufferSource, packedLight, overlayCoords, alpha
+                );
             }
         }
 
-        // Torso base and jacket overlay (+ optional emissive pass)
+        // Torso: 1st layer (base + emissive), then 2nd layer jacket (base + emissive)
         if (profile.replacesBody() && textures.bodyTexture() != null) {
-            VertexConsumer bodyConsumer = bufferSource.getBuffer(RenderType.entityTranslucent(textures.bodyTexture()));
-            renderSyncedPart(baked.body(), parentModel.body, poseStack, bodyConsumer, packedLight, overlayCoords, alpha);
+            renderPartWithEmissive(
+                    baked.body(), parentModel.body,
+                    textures.bodyTexture(), textures.bodyEmissive(),
+                    poseStack, bufferSource, packedLight, overlayCoords, alpha
+            );
             if (player.isModelPartShown(PlayerModelPart.JACKET)) {
-                renderSyncedPart(baked.jacket(), parentModel.jacket, poseStack, bodyConsumer, packedLight, overlayCoords, alpha);
-            }
-
-            if (textures.bodyEmissive() != null) {
-                VertexConsumer emissive = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(textures.bodyEmissive(), false));
-                renderSyncedPart(baked.body(), parentModel.body, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
-                if (player.isModelPartShown(PlayerModelPart.JACKET)) {
-                    renderSyncedPart(baked.jacket(), parentModel.jacket, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
-                }
+                renderPartWithEmissive(
+                        baked.jacket(), parentModel.jacket,
+                        textures.bodyTexture(), textures.bodyEmissive(),
+                        poseStack, bufferSource, packedLight, overlayCoords, alpha
+                );
             }
         }
 
-        // Legs base and pants overlays (+ optional emissive pass)
+        // Legs: 1st layer (base + emissive), then 2nd layer pants (base + emissive)
         if (profile.replacesLegs() && textures.legsTexture() != null) {
-            VertexConsumer legsConsumer = bufferSource.getBuffer(RenderType.entityTranslucent(textures.legsTexture()));
-            renderSyncedPart(baked.rightLeg(), parentModel.rightLeg, poseStack, legsConsumer, packedLight, overlayCoords, alpha);
-            renderSyncedPart(baked.leftLeg(), parentModel.leftLeg, poseStack, legsConsumer, packedLight, overlayCoords, alpha);
-
-            if (player.isModelPartShown(PlayerModelPart.RIGHT_PANTS_LEG)) {
-                renderSyncedPart(baked.rightPants(), parentModel.rightPants, poseStack, legsConsumer, packedLight, overlayCoords, alpha);
-            }
-            if (player.isModelPartShown(PlayerModelPart.LEFT_PANTS_LEG)) {
-                renderSyncedPart(baked.leftPants(), parentModel.leftPants, poseStack, legsConsumer, packedLight, overlayCoords, alpha);
-            }
+            VertexConsumer legsBase = bufferSource.getBuffer(RenderType.entityTranslucent(textures.legsTexture()));
+            renderSyncedPart(baked.rightLeg(), parentModel.rightLeg, poseStack, legsBase, packedLight, overlayCoords, alpha);
+            renderSyncedPart(baked.leftLeg(), parentModel.leftLeg, poseStack, legsBase, packedLight, overlayCoords, alpha);
 
             if (textures.legsEmissive() != null) {
-                VertexConsumer emissive = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(textures.legsEmissive(), false));
-                renderSyncedPart(baked.rightLeg(), parentModel.rightLeg, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
-                renderSyncedPart(baked.leftLeg(), parentModel.leftLeg, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+                VertexConsumer legsEmissive = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(textures.legsEmissive(), false));
+                renderSyncedPart(baked.rightLeg(), parentModel.rightLeg, poseStack, legsEmissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+                renderSyncedPart(baked.leftLeg(), parentModel.leftLeg, poseStack, legsEmissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+            }
 
-                if (player.isModelPartShown(PlayerModelPart.RIGHT_PANTS_LEG)) {
-                    renderSyncedPart(baked.rightPants(), parentModel.rightPants, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+            boolean showRightPants = player.isModelPartShown(PlayerModelPart.RIGHT_PANTS_LEG);
+            boolean showLeftPants = player.isModelPartShown(PlayerModelPart.LEFT_PANTS_LEG);
+            if (showRightPants || showLeftPants) {
+                VertexConsumer pantsBase = bufferSource.getBuffer(RenderType.entityTranslucent(textures.legsTexture()));
+                if (showRightPants) {
+                    renderSyncedPart(baked.rightPants(), parentModel.rightPants, poseStack, pantsBase, packedLight, overlayCoords, alpha);
                 }
-                if (player.isModelPartShown(PlayerModelPart.LEFT_PANTS_LEG)) {
-                    renderSyncedPart(baked.leftPants(), parentModel.leftPants, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+                if (showLeftPants) {
+                    renderSyncedPart(baked.leftPants(), parentModel.leftPants, poseStack, pantsBase, packedLight, overlayCoords, alpha);
+                }
+
+                if (textures.legsEmissive() != null) {
+                    VertexConsumer pantsEmissive = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(textures.legsEmissive(), false));
+                    if (showRightPants) {
+                        renderSyncedPart(baked.rightPants(), parentModel.rightPants, poseStack, pantsEmissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+                    }
+                    if (showLeftPants) {
+                        renderSyncedPart(baked.leftPants(), parentModel.leftPants, poseStack, pantsEmissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+                    }
                 }
             }
         }
 
-        // Arms base and sleeve overlays (+ optional emissive pass)
+        // Arms: 1st layer (base + emissive), then 2nd layer sleeves (base + emissive)
         if (profile.replacesArms() && textures.armsTexture() != null) {
-            VertexConsumer armsConsumer = bufferSource.getBuffer(RenderType.entityTranslucent(textures.armsTexture()));
-            renderSyncedPart(baked.rightArm(), parentModel.rightArm, poseStack, armsConsumer, packedLight, overlayCoords, alpha);
-            renderSyncedPart(baked.leftArm(), parentModel.leftArm, poseStack, armsConsumer, packedLight, overlayCoords, alpha);
-
-            if (player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE)) {
-                renderSyncedPart(baked.rightSleeve(), parentModel.rightSleeve, poseStack, armsConsumer, packedLight, overlayCoords, alpha);
-            }
-            if (player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE)) {
-                renderSyncedPart(baked.leftSleeve(), parentModel.leftSleeve, poseStack, armsConsumer, packedLight, overlayCoords, alpha);
-            }
+            VertexConsumer armsBase = bufferSource.getBuffer(RenderType.entityTranslucent(textures.armsTexture()));
+            renderSyncedPart(baked.rightArm(), parentModel.rightArm, poseStack, armsBase, packedLight, overlayCoords, alpha);
+            renderSyncedPart(baked.leftArm(), parentModel.leftArm, poseStack, armsBase, packedLight, overlayCoords, alpha);
 
             if (textures.armsEmissive() != null) {
-                VertexConsumer emissive = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(textures.armsEmissive(), false));
-                renderSyncedPart(baked.rightArm(), parentModel.rightArm, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
-                renderSyncedPart(baked.leftArm(), parentModel.leftArm, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+                VertexConsumer armsEmissive = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(textures.armsEmissive(), false));
+                renderSyncedPart(baked.rightArm(), parentModel.rightArm, poseStack, armsEmissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+                renderSyncedPart(baked.leftArm(), parentModel.leftArm, poseStack, armsEmissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+            }
 
-                if (player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE)) {
-                    renderSyncedPart(baked.rightSleeve(), parentModel.rightSleeve, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+            boolean showRightSleeve = player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE);
+            boolean showLeftSleeve = player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE);
+            if (showRightSleeve || showLeftSleeve) {
+                VertexConsumer sleevesBase = bufferSource.getBuffer(RenderType.entityTranslucent(textures.armsTexture()));
+                if (showRightSleeve) {
+                    renderSyncedPart(baked.rightSleeve(), parentModel.rightSleeve, poseStack, sleevesBase, packedLight, overlayCoords, alpha);
                 }
-                if (player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE)) {
-                    renderSyncedPart(baked.leftSleeve(), parentModel.leftSleeve, poseStack, emissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+                if (showLeftSleeve) {
+                    renderSyncedPart(baked.leftSleeve(), parentModel.leftSleeve, poseStack, sleevesBase, packedLight, overlayCoords, alpha);
+                }
+
+                if (textures.armsEmissive() != null) {
+                    VertexConsumer sleevesEmissive = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(textures.armsEmissive(), false));
+                    if (showRightSleeve) {
+                        renderSyncedPart(baked.rightSleeve(), parentModel.rightSleeve, poseStack, sleevesEmissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+                    }
+                    if (showLeftSleeve) {
+                        renderSyncedPart(baked.leftSleeve(), parentModel.leftSleeve, poseStack, sleevesEmissive, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
+                    }
                 }
             }
+        }
+    }
+
+    /**
+     * Renders a single body part's base pass followed immediately by its optional emissive pass
+     * so inner-layer glow remains visible through semi-transparent outer (2nd) layers.
+     */
+    private static void renderPartWithEmissive(
+            ModelPart customPart,
+            ModelPart vanillaSource,
+            ResourceLocation baseTexture,
+            ResourceLocation emissiveTexture,
+            PoseStack poseStack,
+            MultiBufferSource bufferSource,
+            int packedLight,
+            int overlayCoords,
+            float alpha
+    ) {
+        if (customPart == null) {
+            return;
+        }
+        VertexConsumer baseConsumer = bufferSource.getBuffer(RenderType.entityTranslucent(baseTexture));
+        renderSyncedPart(customPart, vanillaSource, poseStack, baseConsumer, packedLight, overlayCoords, alpha);
+
+        if (emissiveTexture != null) {
+            VertexConsumer emissiveConsumer = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(emissiveTexture, false));
+            renderSyncedPart(customPart, vanillaSource, poseStack, emissiveConsumer, LightTexture.FULL_BRIGHT, overlayCoords, alpha);
         }
     }
 

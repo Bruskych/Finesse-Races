@@ -56,6 +56,7 @@ public final class FRConfig {
 
         public final ForgeConfigSpec.BooleanValue enableTelemetry;
         public final ForgeConfigSpec.BooleanValue fixVanillaMiningFatigue;
+        public final ForgeConfigSpec.BooleanValue allowCustomPlayerSkins;
 
         /**
          * Registers all common gameplay, telemetry, and vanilla bugfix options.
@@ -77,6 +78,15 @@ public final class FRConfig {
                     "(0.0027 instead of 0.027), replacing it with Math.pow(0.3, level).",
                     "Only needed for Minecraft versions prior to 26.3."
             ).define("Fix Mining Fatigue", true);
+
+            builder.pop();
+
+            builder.push("Skins");
+
+            allowCustomPlayerSkins = styledComment(builder,
+                    "Allows players to upload personal custom race skins from finesse_races/skins/",
+                    "so everyone in multiplayer can see their individually drawn limbs and emissives."
+            ).define("Allow Custom Player Skins", true);
 
             builder.pop();
         }

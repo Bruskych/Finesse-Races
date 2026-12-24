@@ -3,19 +3,21 @@
 Textures live in your resource pack at:
 `assets/finesse_races/textures/entity/race/<race_id>/`
 
-## 1. Folders & Priority (3 Folders)
+## 1. Folders & Priority
 
 Lookup checks in this order (first match wins; missing files fall back to vanilla):
 
-1. `custom/<uuid>/<part>.png` — Per-player override using lowercase dashed UUID (e.g. 069a79f4-44e9-4726-a5be-fca90e38aaf5). Note: in RaceSkinResolver, files are resolved inside `custom/<uuid>/`.
-2. `vanilla/<skin_name>/<part>.png` — Matches built-in skins (steve, alex, ari, efe, kai, makena, noor, sunny, zuri), e.g. vanilla/steve_legs.png.
-3. `default/<part>.png` — Default race texture for everyone else.
+1. Personal synced skin (Multiplayer-ready, no resource pack needed):
+   `<game_dir>/finesse_races/skins/<race_id>/<part>.png`
+   Ready-to-edit PNG copies of all default race textures are auto-exported into `<game_dir>/finesse_races/skins/_templates/<race_id>/`. Copy a template into `<race_id>/`, draw your skin, and press `F3 + T` — other players on the server will automatically see your individual skin.
+2. Vanilla skin variant (Resource pack / Mod):
+   `assets/finesse_races/textures/entity/race/<race_id>/vanilla/<skin_name>/<part>.png`
+   Matches built-in skins (`steve`, `alex`, `ari`, `efe`, `kai`, `makena`, `noor`, `sunny`, `zuri`).
+3. Default race texture (Resource pack / Mod):
+   `assets/finesse_races/textures/entity/race/<race_id>/default/<part>.png`
+   Fallback texture for all other players.
 
-### File Names (`<part>.png`)
-- head.png — Head + Hat (when head is replaced)
-- body.png — Torso + Jacket (when body is replaced)
-- arms_wide.png / arms_slim.png — Arms + Sleeves for Classic (4px) / Slim (3px) skins
-- legs.png — Legs + Pants
+> Limits for personal synced skins: PNG format, max `128×128` px, max `32 KB` per file, up to `16` files per player. Can be toggled on servers via `config/finesse_races/common.toml` (`Allow Custom Player Skins`).
 
 ## 2. 64×64 UV Layout & 2nd Layer (Overlay)
 

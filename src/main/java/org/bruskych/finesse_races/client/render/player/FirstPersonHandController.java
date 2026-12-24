@@ -206,30 +206,31 @@ public final class FirstPersonHandController {
                 ModelPart customSleeve = ctx.isRightArm ? baked.rightSleeve() : baked.leftSleeve();
 
                 if (customArm != null) {
-                    VertexConsumer consumer = buffer.getBuffer(RenderType.entityTranslucent(ctx.armsTexture));
-
+                    // 1st layer: base arm + optional emissive (drawn before sleeve so glow shows through translucent sleeves)
                     if (ctx.armWasVisible) {
                         customArm.copyFrom(rendererArm);
                         ModelPartTransformHelper.shiftAlongLocalYAxis(customArm, ctx.fpTransform.offsetYPixels());
-                        customArm.render(poseStack, consumer, combinedLight, OverlayTexture.NO_OVERLAY);
+
+                        VertexConsumer armBase = buffer.getBuffer(RenderType.entityTranslucent(ctx.armsTexture));
+                        customArm.render(poseStack, armBase, combinedLight, OverlayTexture.NO_OVERLAY);
+
+                        if (ctx.armsEmissive != null) {
+                            VertexConsumer armEmissive = buffer.getBuffer(RenderType.entityTranslucentEmissive(ctx.armsEmissive, false));
+                            customArm.render(poseStack, armEmissive, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                        }
                     }
 
+                    // 2nd layer: sleeve + optional emissive
                     if (customSleeve != null && ctx.sleeveWasVisible) {
                         customSleeve.copyFrom(rendererArmwear);
                         ModelPartTransformHelper.shiftAlongLocalYAxis(customSleeve, ctx.fpTransform.offsetYPixels());
-                        customSleeve.render(poseStack, consumer, combinedLight, OverlayTexture.NO_OVERLAY);
-                    }
 
-                    // Optional emissive overlay pass rendered at full brightness (no transform recalculation needed)
-                    if (ctx.armsEmissive != null) {
-                        VertexConsumer emissiveConsumer = buffer.getBuffer(
-                                RenderType.entityTranslucentEmissive(ctx.armsEmissive, false)
-                        );
-                        if (ctx.armWasVisible) {
-                            customArm.render(poseStack, emissiveConsumer, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-                        }
-                        if (customSleeve != null && ctx.sleeveWasVisible) {
-                            customSleeve.render(poseStack, emissiveConsumer, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                        VertexConsumer sleeveBase = buffer.getBuffer(RenderType.entityTranslucent(ctx.armsTexture));
+                        customSleeve.render(poseStack, sleeveBase, combinedLight, OverlayTexture.NO_OVERLAY);
+
+                        if (ctx.armsEmissive != null) {
+                            VertexConsumer sleeveEmissive = buffer.getBuffer(RenderType.entityTranslucentEmissive(ctx.armsEmissive, false));
+                            customSleeve.render(poseStack, sleeveEmissive, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
                         }
                     }
                 }
