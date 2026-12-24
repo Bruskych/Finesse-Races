@@ -13,6 +13,16 @@ import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.Block;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.EntityTeleportEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -37,6 +47,11 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @Mod.EventBusSubscriber(modid = FinesseRaces.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class PsychosisManager {
+
+    // Datapack blacklist of non-occluding blocks (e.g., solid doors/trapdoors) that block sight when their shape hits the ray
+    public static final TagKey<Block> SIGHT_BLOCKERS_TAG = BlockTags.create(
+            ResourceLocation.fromNamespaceAndPath(FinesseRaces.MOD_ID, "psychosis_sight_blockers")
+    );
 
     // Cooldown between forced psychosis teleports (60 ticks = 3 seconds)
     private static final long TELEPORT_COOLDOWN_TICKS = 60L;
@@ -193,8 +208,8 @@ public final class PsychosisManager {
                 continue;
             }
 
-            // 3. No solid blocks obstructing the line of sight
-            if (!player.hasLineOfSight(entity)) {
+            // 3. No opaque blocks, slabs/stairs, or other entities obstructing the eye-to-eye ray
+            if (!hasClearVisualLineOfSight(player, entity, playerEyes, entityEyes)) {
                 continue;
             }
 
@@ -298,6 +313,89 @@ public final class PsychosisManager {
         // Immediately swing and strike the observer
         player.swing(InteractionHand.MAIN_HAND, true);
         player.attack(target);
+    }
+
+    /**
+     * Checks whether the eye-to-eye ray between two entities is unobstructed by opaque blocks
+     * or other entities, while allowing sight through transparent blocks (glass, panes, ice, bars, leaves, water).
+     */
+    private static boolean hasClearVisualLineOfSight(
+            ServerPlayer player,
+            LivingEntity target,
+            Vec3 from,
+            Vec3 to
+    ) {
+        if (isBlockedByBlocks(player.serverLevel(), from, to)) {
+            return false;
+        }
+        return !isBlockedByEntity(player, target, from, to);
+    }
+
+    /**
+     * Traverses blocks along the ray segment using Minecraft's {@code BlockGetter.traverseBlocks}.
+     * Blocks sight on opaque cubes, lava, slabs/stairs, and blocks listed in {@link #SIGHT_BLOCKERS_TAG}
+     * (testing actual collision shape so open doors/trapdoors and half-slabs only block when truly in the way).
+     */
+    private static boolean isBlockedByBlocks(ServerLevel level, Vec3 from, Vec3 to) {
+        return BlockGetter.traverseBlocks(
+                from,
+                to,
+                level,
+                (lvl, pos) -> {
+                    if (!lvl.isLoaded(pos)) {
+                        return Boolean.TRUE;
+                    }
+                    BlockState state = lvl.getBlockState(pos);
+
+                    // Full opaque blocks (stone, planks, concrete, packed ice, double slabs, etc.) block sight
+                    if (state.canOcclude()) {
+                        return Boolean.TRUE;
+                    }
+
+                    // Lava is opaque (unlike water, which lets sight pass through)
+                    if (state.getFluidState().is(FluidTags.LAVA)) {
+                        return Boolean.TRUE;
+                    }
+
+                    // Slabs, stairs, and blacklisted blocks (e.g., solid doors/trapdoors) are checked by actual shape
+                    if (state.getBlock() instanceof SlabBlock
+                            || state.getBlock() instanceof StairBlock
+                            || state.is(SIGHT_BLOCKERS_TAG)) {
+                        if (state.getCollisionShape(lvl, pos).clip(from, to, pos) != null) {
+                            return Boolean.TRUE;
+                        }
+                    }
+
+                    // Glass, tinted glass, panes, ice, bars, fences, leaves, grass, water, open doors, etc. allow sight
+                    return null;
+                },
+                lvl -> Boolean.FALSE
+        );
+    }
+
+    /**
+     * Checks whether any other visible, pickable entity (mob, player, armor stand, boat, etc.)
+     * stands directly between the two eye positions.
+     */
+    private static boolean isBlockedByEntity(
+            ServerPlayer player,
+            LivingEntity target,
+            Vec3 from,
+            Vec3 to
+    ) {
+        AABB rayBox = new AABB(from, to).inflate(0.2D);
+        List<Entity> blockers = player.level().getEntities(
+                player,
+                rayBox,
+                e -> e != target && e.isAlive() && !e.isSpectator() && !e.isInvisible() && e.isPickable()
+        );
+
+        for (Entity blocker : blockers) {
+            if (blocker.getBoundingBox().clip(from, to).isPresent()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
