@@ -83,6 +83,7 @@ public class EnderianRace extends AbstractRace {
     // ABILITIES
     private final List<RaceAbility> abilities = List.of(
             new EnderKinshipAbility(),
+            new EnderSleepAbility(true, 40, 6.0F),
             new WaterDamageAbility(1.0F, 2.0F),
             new HeatResistanceAbility(0.5F, true, true),
             new EnderPearlMasteryAbility(1.5F, true, true),

@@ -8,6 +8,8 @@
   "gui.finesse_races.page": "Page %s of %s",
   "gui.finesse_races.abilities": "Abilities",
   "gui.finesse_races.race_story": "Race Story",
+  "gui.finesse_races.button.sleep_standing": "Sleep",
+  "gui.finesse_races.button.wake_up": "Wake Up",
 
   "race.finesse_races.dwarf.name": "Dwarf",
   "race.finesse_races.dwarf.story": "TODO: Dwarf story...",
@@ -40,6 +42,10 @@
   "commands.finesse_races.starterkit.success": "Race '%s' kit given to %s",
 
   "death.attack.finesse_races.enderian_water_damage": "%1$s dissolved in water",
+  "death.attack.finesse_races.enderian_unsafe_sleep": "%1$s was torn apart by a nightmare in an unstable dimension",
+
+  "message.finesse_races.enderian.cannot_sleep_in_bed": "Your body cannot rest in a bed",
+  "message.finesse_races.enderian.unsafe_sleep_wake": "The instability of this dimension violently wakes you!",
 
   "trait.finesse_races.step_height.tooltip": "Step Height: %s",
   "trait.finesse_races.block_reach.tooltip": "Block Reach: %s",
@@ -71,5 +77,8 @@
   "ability.finesse_races.ender_kinship.desc": "Endermen no longer become aggressive when you look into their eyes. They will only attack if you strike first.",
 
   "ability.finesse_races.ender_regen.title": "Synthesis",
-  "ability.finesse_races.ender_regen.desc": "Enderians have no hunger bar; instead, a natural regeneration reserve is displayed in its place. Food replenishes this reserve, and when the bar is empty, regeneration simply stops."
+  "ability.finesse_races.ender_regen.desc": "Enderians have no hunger bar; instead, a natural regeneration reserve is displayed in its place. Food replenishes this reserve, and when the bar is empty, regeneration simply stops.",
+
+  "ability.finesse_races.ender_sleep.title": "Inemuri",
+  "ability.finesse_races.ender_sleep.desc": "Cannot sleep in beds or similar furniture, nor set a respawn point with them, but can fall asleep standing anywhere in the Overworld. Attempting to sleep in the Nether or the End may end badly."
 }

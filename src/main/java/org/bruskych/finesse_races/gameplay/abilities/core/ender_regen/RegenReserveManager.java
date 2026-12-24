@@ -54,11 +54,18 @@ public final class RegenReserveManager {
         if (player == null || player.level().isClientSide()) return;
 
         float clamped = Mth.clamp(value, 0.0F, maxReserve);
+        // Snap tiny floating-point leftovers directly to 0 so the HUD never gets stuck at 0.5 cell
+        if (clamped < 0.01F) {
+            clamped = 0.0F;
+        }
+
         Float previous = SERVER_RESERVES.put(player.getUUID(), clamped);
         player.getPersistentData().putFloat(NBT_REGEN_RESERVE, clamped);
 
-        // Send network packet only when the value actually changed
-        if ((previous == null || Math.abs(previous - clamped) > 0.001F) && player instanceof ServerPlayer serverPlayer) {
+        // Always sync when reaching 0.0F or when value changed noticeably
+        boolean reachedZero = clamped == 0.0F && previous != null && previous > 0.0F;
+        if ((previous == null || reachedZero || Math.abs(previous - clamped) > 0.001F)
+                && player instanceof ServerPlayer serverPlayer) {
             FRNetwork.sendToPlayer(new SyncRegenReserveS2CPacket(clamped, maxReserve), serverPlayer);
         }
     }

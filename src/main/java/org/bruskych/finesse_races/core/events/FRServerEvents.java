@@ -27,6 +27,7 @@ import org.bruskych.finesse_races.common.skins.CustomSkinServerRegistry;
 import org.bruskych.finesse_races.core.FinesseRaces;
 import org.bruskych.finesse_races.core.telemetry.TelemetryManager;
 import org.bruskych.finesse_races.gameplay.abilities.core.ender_regen.RegenReserveManager;
+import org.bruskych.finesse_races.gameplay.abilities.core.ender_sleep.StandingSleepManager;
 import org.bruskych.finesse_races.gameplay.conditions.PlayerConditionHandler;
 import org.bruskych.finesse_races.gameplay.races.core.AbstractRace;
 import org.bruskych.finesse_races.gameplay.races.core.RaceAttributeManager;
@@ -210,6 +211,7 @@ public class FRServerEvents {
             String raceId = race != null ? race.getId() : "none";
             FRNetwork.sendToPlayer(new SyncPlayerRaceS2CPacket(target.getUUID(), raceId), tracker);
             CustomSkinServerRegistry.syncToTracker(target, tracker);
+            StandingSleepManager.syncToTracker(target, tracker);
         }
     }
 

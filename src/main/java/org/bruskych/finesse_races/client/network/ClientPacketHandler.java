@@ -5,9 +5,11 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.player.Player;
 
 import org.bruskych.finesse_races.client.gui.screens.RaceSelectionScreen;
+import org.bruskych.finesse_races.client.gui.screens.StandingSleepScreen;
 import org.bruskych.finesse_races.client.render.player.CustomSkinClientManager;
 import org.bruskych.finesse_races.client.vfx.core.RaceVfxRegistry;
 import org.bruskych.finesse_races.gameplay.abilities.core.ender_regen.RegenReserveManager;
+import org.bruskych.finesse_races.gameplay.abilities.core.ender_sleep.StandingSleepManager;
 import org.bruskych.finesse_races.gameplay.races.core.AbstractRace;
 import org.bruskych.finesse_races.gameplay.races.core.RaceManager;
 import org.bruskych.finesse_races.gameplay.races.vfx.IVfxEffectConfig;
@@ -84,5 +86,21 @@ public class ClientPacketHandler {
      */
     public static void handleSyncCustomSkins(UUID playerUUID, Map<String, byte[]> skins) {
         CustomSkinClientManager.applySyncedSkins(playerUUID, skins);
+    }
+
+    /**
+     * Updates a player's synced bedless sleep state and opens/closes {@link StandingSleepScreen} for the local player.
+     */
+    public static void handleSyncStandingSleep(UUID playerUUID, boolean sleeping) {
+        StandingSleepManager.setClientSleeping(playerUUID, sleeping);
+
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && mc.player.getUUID().equals(playerUUID)) {
+            if (sleeping) {
+                mc.setScreen(new StandingSleepScreen());
+            } else if (mc.screen instanceof StandingSleepScreen sleepScreen) {
+                sleepScreen.closeFromServer();
+            }
+        }
     }
 }

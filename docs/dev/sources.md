@@ -1473,6 +1473,46 @@
 
 ---
 
+## S072
+
+- Дата доступа: 24.12.2026
+- Название: PlayerSleepInBedEvent, PlayerSetSpawnEvent & SleepFinishedTimeEvent (Minecraft Forge 1.20.1 Source)
+- Автор: Forge Development Team
+- Ссылка: https://github.com/MinecraftForge/MinecraftForge/tree/1.20.1/src/main/java/net/minecraftforge/event/entity/player
+- Платформа: GitHub
+- Дата публикации: Не указана
+
+### Что изучено
+
+- События перехвата сна (`PlayerSleepInBedEvent`) и установки точки возрождения (`PlayerSetSpawnEvent`), позволяющие блокировать использование ванильных и модовых кроватей и спальных мешков с сохранением работы Якоря возрождения и команды `/spawnpoint`.
+- Вызов события `ForgeEventFactory.onSleepFinished(...)` при пропуске ночи для совместимости со сторонними модами на время, сезоны и сон.
+
+### Где использовано
+
+- В классе `StandingSleepManager` для запрета кроватей, защиты точки возрождения и корректного пропуска ночи с поддержкой игрового правила `playersSleepingPercentage`.
+
+---
+
+## S073
+
+- Дата доступа: 24.12.2026
+- Название: Class ChatScreen & GameRules
+- Автор: Forge Development LLC / Lexxie
+- Ссылка: https://lexxie.dev/forge/1.20.1/net/minecraft/client/gui/screens/ChatScreen.html
+- Платформа: Lexxie.dev (Forge Javadocs)
+- Дата публикации: Не указана
+
+### Что изучено
+
+- Устройство клиентского экрана `ChatScreen` (базового класса для `InBedChatScreen`): отображение поля чата поверх игрового мира без постановки одиночной игры на паузу (`isPauseScreen() = false`).
+- Работа игровых правил `RULE_PLAYERS_SLEEPING_PERCENTAGE`, `RULE_DAYLIGHT`, `RULE_WEATHER_CYCLE` и статистики `Stats.TIME_SINCE_REST` для сброса таймера появления фантомов.
+
+### Где использовано
+
+- При создании собственного экрана сна `StandingSleepScreen` (кнопка «Проснуться» и плавное затемнение без вмешательства в камеру) и в логике пропуска ночи в `StandingSleepManager`.
+
+---
+
 ## S0
 
 - Дата доступа:

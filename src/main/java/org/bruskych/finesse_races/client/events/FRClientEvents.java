@@ -14,6 +14,7 @@ import org.bruskych.finesse_races.client.render.player.CustomSkinClientManager;
 import org.bruskych.finesse_races.client.render.player.RaceSkinResolver;
 import org.bruskych.finesse_races.core.FinesseRaces;
 import org.bruskych.finesse_races.gameplay.abilities.core.ender_regen.RegenReserveManager;
+import org.bruskych.finesse_races.gameplay.abilities.core.ender_sleep.StandingSleepManager;
 import org.bruskych.finesse_races.gameplay.races.core.RaceManager;
 
 /**
@@ -47,6 +48,7 @@ public class FRClientEvents {
             if (player != Minecraft.getInstance().player) {
                 RaceManager.removeClientPlayer(player.getUUID());
                 CustomSkinClientManager.releasePlayerTextures(player.getUUID());
+                StandingSleepManager.removeClientPlayer(player.getUUID());
             }
         }
     }
@@ -60,6 +62,7 @@ public class FRClientEvents {
         RaceSkinResolver.clearCache();
         RegenReserveManager.clearClientCache();
         CustomSkinClientManager.clearAll();
+        StandingSleepManager.clearClientState();
     }
 
     /**

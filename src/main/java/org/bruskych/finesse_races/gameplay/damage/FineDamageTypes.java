@@ -19,4 +19,12 @@ public class FineDamageTypes {
                     "enderian_water_damage"
             )
     );
+
+    public static final ResourceKey<DamageType> ENDERIAN_UNSAFE_SLEEP = ResourceKey.create(
+            Registries.DAMAGE_TYPE,
+            ResourceLocation.fromNamespaceAndPath(
+                    FinesseRaces.MOD_ID,
+                    "enderian_unsafe_sleep"
+            )
+    );
 }

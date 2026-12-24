@@ -17,6 +17,8 @@ import org.bruskych.finesse_races.gameplay.abilities.core.ender_regen.RegenReser
 import org.bruskych.finesse_races.gameplay.abilities.modifiers.IFoodSystemModifier;
 import org.bruskych.finesse_races.gameplay.abilities.modifiers.ITickModifier;
 
+// TODO: Совместить с такими модами: Farmers_Delight, Apple_Skin, Dungeons_Delight.
+
 /**
  * Replaces vanilla hunger with a regeneration reserve bar for the Enderian race.
  * Eating food refills the reserve; missing health drains it at vanilla speed,

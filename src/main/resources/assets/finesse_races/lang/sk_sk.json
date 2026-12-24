@@ -8,6 +8,8 @@
   "gui.finesse_races.page": "Strana %s z %s",
   "gui.finesse_races.abilities": "Schopnosti",
   "gui.finesse_races.race_story": "Príbeh rasy",
+  "gui.finesse_races.button.sleep_standing": "Spať",
+  "gui.finesse_races.button.wake_up": "Prebudiť sa",
 
   "race.finesse_races.dwarf.name": "Trpaslík",
   "race.finesse_races.dwarf.story": "TODO: Príbeh trpaslíkov...",
@@ -40,6 +42,10 @@
   "commands.finesse_races.starterkit.success": "Balíček rasy '%s' vydaný %s",
 
   "death.attack.finesse_races.enderian_water_damage": "%1$s sa rozpustil vo vode",
+  "death.attack.finesse_races.enderian_unsafe_sleep": "%1$s zahynul v nočnej more cudzej dimenzie",
+
+  "message.finesse_races.enderian.cannot_sleep_in_bed": "Tvoje telo nemôže spať v posteli",
+  "message.finesse_races.enderian.unsafe_sleep_wake": "Nestabilita tejto dimenzie ťa prudko vytrhla zo spánku!",
 
   "trait.finesse_races.step_height.tooltip": "Výška kroku: %s",
   "trait.finesse_races.block_reach.tooltip": "Dosah na bloky: %s",
@@ -71,5 +77,8 @@
   "ability.finesse_races.ender_kinship.desc": "Endermeni už nebudú agresívni, keď sa im pozriete do očí. Zaútočia len vtedy, ak udriete ako prvý.",
 
   "ability.finesse_races.ender_regen.title": "Syntéza",
-  "ability.finesse_races.ender_regen.desc": "Enderan nemá ukazovateľ hladu — namiesto neho sa zobrazuje zásoba prirodzenej regenerácie. Jedlo túto zásobu dopĺňa a pri prázdnom ukazovateli sa regenerácia jednoducho zastaví."
+  "ability.finesse_races.ender_regen.desc": "Enderan nemá ukazovateľ hladu — namiesto neho sa zobrazuje zásoba prirodzenej regenerácie. Jedlo túto zásobu dopĺňa a pri prázdnom ukazovateli sa regenerácia jednoducho zastaví.",
+
+  "ability.finesse_races.ender_sleep.title": "Inemuri",
+  "ability.finesse_races.ender_sleep.desc": "Nemôže spať v posteliach ani na podobnom nábytku a nastavovať si nimi bod znovuzrodenia, no dokáže zaspať postojačky kdekoľvek v Nadsvete. Pokus zaspať v Netheri alebo Ende môže dopadnúť zle."
 }

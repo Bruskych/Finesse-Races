@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "finesse_races:enderian_water_damage"
+    "finesse_races:enderian_water_damage",
+    "finesse_races:enderian_unsafe_sleep"
   ]
 }

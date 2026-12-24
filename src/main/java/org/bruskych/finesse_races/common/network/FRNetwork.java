@@ -95,6 +95,16 @@ public class FRNetwork {
                 .encoder(SyncCustomSkinsS2CPacket::encode)
                 .consumerMainThread(SyncCustomSkinsS2CPacket::handle)
                 .add();
+        net.messageBuilder(StopStandingSleepC2SPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+                .decoder(StopStandingSleepC2SPacket::decode)
+                .encoder(StopStandingSleepC2SPacket::encode)
+                .consumerMainThread(StopStandingSleepC2SPacket::handle)
+                .add();
+        net.messageBuilder(SyncStandingSleepS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(SyncStandingSleepS2CPacket::decode)
+                .encoder(SyncStandingSleepS2CPacket::encode)
+                .consumerMainThread(SyncStandingSleepS2CPacket::handle)
+                .add();
     }
 
     /**

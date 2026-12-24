@@ -44,8 +44,8 @@ public class FinesseRaces {
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> bus.addListener(this::clientSetup));
 
         // Register configs
-        context.registerConfig(ModConfig.Type.COMMON, FRConfig.COMMON_SPEC);
-        context.registerConfig(ModConfig.Type.CLIENT, FRConfig.CLIENT_SPEC);
+        context.registerConfig(ModConfig.Type.COMMON, FRConfig.COMMON_SPEC, "finesse_races/common.toml");
+        context.registerConfig(ModConfig.Type.CLIENT, FRConfig.CLIENT_SPEC, "finesse_races/client.toml");
     }
 
     // Common mod setup (runs on both client and server)

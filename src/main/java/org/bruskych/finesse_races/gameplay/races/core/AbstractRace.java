@@ -63,6 +63,7 @@ public abstract class AbstractRace {
 
     // Single-instance cached modifiers and precomputed hitbox profiles
     private IFoodSystemModifier foodSystemModifier = null;
+    private ISleepModifier sleepModifier = null;
     private PlayerDimensionsProfile dimensionsProfile = PlayerDimensionsProfile.EMPTY;
     private EntityDimensions seatedDimensions = EntityDimensions.scalable(0.6F, 1.8F);
     private float seatedEyeHeight = 1.62F;
@@ -113,6 +114,7 @@ public abstract class AbstractRace {
         this.attackSpeedModifiers.clear();
 
         this.foodSystemModifier = null;
+        this.sleepModifier = null;
         this.dimensionsProfile = PlayerDimensionsProfile.EMPTY;
         boolean hasSizeModifier = false;
 
@@ -122,6 +124,8 @@ public abstract class AbstractRace {
 
         for (RaceFeature feature : allFeatures) {
             if (feature instanceof IFoodSystemModifier fsm) this.foodSystemModifier = fsm;
+            if (feature instanceof ISleepModifier sm) this.sleepModifier = sm;
+
             if (feature instanceof IHurtModifier hm) this.hurtModifiers.add(hm);
             if (feature instanceof IItemUseModifier ium) this.itemUseModifiers.add(ium);
             if (feature instanceof IPotionSplashModifier psm) this.potionSplashModifiers.add(psm);
@@ -201,6 +205,9 @@ public abstract class AbstractRace {
 
     // Custom food/regeneration modifier (null if the race uses vanilla hunger)
     public IFoodSystemModifier getFoodSystemModifier() { return this.foodSystemModifier; }
+
+    // Custom sleep rules modifier (null if the race uses vanilla bed sleep)
+    public ISleepModifier getSleepModifier() { return this.sleepModifier; }
 
     // =========================================================================
     // --- DIMENSIONS, APPEARANCE & PARTICLE PROFILES ---

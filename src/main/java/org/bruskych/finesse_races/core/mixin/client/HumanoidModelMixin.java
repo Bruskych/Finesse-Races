@@ -4,10 +4,13 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 
 import org.bruskych.finesse_races.client.render.player.FirstPersonHandController;
+import org.bruskych.finesse_races.gameplay.abilities.core.ender_sleep.StandingSleepManager;
 import org.bruskych.finesse_races.gameplay.races.appearance.PlayerAppearanceProfile;
 import org.bruskych.finesse_races.gameplay.races.appearance.PlayerBodyPart;
 import org.bruskych.finesse_races.gameplay.races.appearance.PlayerLimbProfile;
@@ -24,7 +27,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Resets shared {@link PlayerModel} transforms every frame, aligns torso joints (neck and shoulders)
- * to custom race proportions, and applies fallback scaling to modified parts without custom geometry.
+ * to custom race proportions, applies fallback scaling, and animates subtle head sway during bedless sleep.
  */
 @Mixin(HumanoidModel.class)
 public abstract class HumanoidModelMixin<T extends LivingEntity> {
@@ -68,7 +71,7 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
     }
 
     /**
-     * Applies race joint offsets and non-replaced limb scaling after vanilla pose setup.
+     * Applies race joint offsets, non-replaced limb scaling, and bedless sleep head sway after vanilla pose setup.
      * Skipped during first-person hand rendering, which is handled by {@link FirstPersonHandController}.
      */
     @Inject(method = "setupAnim", at = @At("TAIL"))
@@ -94,71 +97,105 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
         if (race == null) {
             return;
         }
+
+        boolean isStandingSleeping = StandingSleepManager.isStandingSleeping(player);
         PlayerAppearanceProfile profile = race.getAppearanceProfile();
-        if (!profile.hasVisualModifications()) {
+        if (!profile.hasVisualModifications() && !isStandingSleeping) {
             return;
         }
         this.finesseRaces$poseModified = true;
 
-        boolean slim = player instanceof AbstractClientPlayer clientPlayer
-                && "slim".equals(clientPlayer.getModelName());
-        float baseArmWidth = slim ? 3.0F : 4.0F;
+        if (profile.hasVisualModifications()) {
+            boolean slim = player instanceof AbstractClientPlayer clientPlayer
+                    && "slim".equals(clientPlayer.getModelName());
+            float baseArmWidth = slim ? 3.0F : 4.0F;
 
-        // 1. Align torso, neck, and shoulders relative to the hips (Y = 12)
-        PlayerLimbProfile bodyProfile = profile.getPart(PlayerBodyPart.BODY);
-        if (bodyProfile.isModified()) {
-            float bodyLengthDelta = bodyProfile.getLengthDelta();
-            float bodyWidthDelta = bodyProfile.getWidthDelta();
+            // 1. Align torso, neck, and shoulders relative to the hips (Y = 12)
+            PlayerLimbProfile bodyProfile = profile.getPart(PlayerBodyPart.BODY);
+            if (bodyProfile.isModified()) {
+                float bodyLengthDelta = bodyProfile.getLengthDelta();
+                float bodyWidthDelta = bodyProfile.getWidthDelta();
 
-            if (bodyLengthDelta != 0.0F) {
-                this.body.y -= bodyLengthDelta;
-                this.head.y -= bodyLengthDelta;
-                this.hat.y -= bodyLengthDelta;
-                this.rightArm.y -= bodyLengthDelta;
-                this.leftArm.y -= bodyLengthDelta;
+                if (bodyLengthDelta != 0.0F) {
+                    this.body.y -= bodyLengthDelta;
+                    this.head.y -= bodyLengthDelta;
+                    this.hat.y -= bodyLengthDelta;
+                    this.rightArm.y -= bodyLengthDelta;
+                    this.leftArm.y -= bodyLengthDelta;
+                }
+                if (bodyWidthDelta != 0.0F) {
+                    float halfWidthShift = bodyWidthDelta * 0.5F;
+                    this.rightArm.x -= halfWidthShift;
+                    this.leftArm.x += halfWidthShift;
+                }
+                if (!profile.replacesBody()) {
+                    applyScale(this.body, bodyProfile, 8.0F, 12.0F, 4.0F);
+                }
             }
-            if (bodyWidthDelta != 0.0F) {
-                float halfWidthShift = bodyWidthDelta * 0.5F;
-                this.rightArm.x -= halfWidthShift;
-                this.leftArm.x += halfWidthShift;
+
+            // 2. Head fallback scaling (skipped when using baked custom head geometry)
+            if (!profile.replacesHead()) {
+                PlayerLimbProfile headProfile = profile.getPart(PlayerBodyPart.HEAD);
+                if (headProfile.isModified()) {
+                    applyScale(this.head, headProfile, 8.0F, 8.0F, 8.0F);
+                    applyScale(this.hat, headProfile, 8.0F, 8.0F, 8.0F);
+                }
             }
-            if (!profile.replacesBody()) {
-                applyScale(this.body, bodyProfile, 8.0F, 12.0F, 4.0F);
+
+            // 3. Arm fallback scaling (skipped when using baked custom arm geometry)
+            if (!profile.replacesArms()) {
+                PlayerLimbProfile rightArmProfile = profile.getPart(PlayerBodyPart.RIGHT_ARM);
+                if (rightArmProfile.isModified()) {
+                    applyScale(this.rightArm, rightArmProfile, baseArmWidth, 12.0F, 4.0F);
+                }
+                PlayerLimbProfile leftArmProfile = profile.getPart(PlayerBodyPart.LEFT_ARM);
+                if (leftArmProfile.isModified()) {
+                    applyScale(this.leftArm, leftArmProfile, baseArmWidth, 12.0F, 4.0F);
+                }
+            }
+
+            // 4. Leg fallback scaling (skipped when using baked custom leg geometry)
+            if (!profile.replacesLegs()) {
+                PlayerLimbProfile rightLegProfile = profile.getPart(PlayerBodyPart.RIGHT_LEG);
+                if (rightLegProfile.isModified()) {
+                    applyScale(this.rightLeg, rightLegProfile, 4.0F, 12.0F, 4.0F);
+                }
+                PlayerLimbProfile leftLegProfile = profile.getPart(PlayerBodyPart.LEFT_LEG);
+                if (leftLegProfile.isModified()) {
+                    applyScale(this.leftLeg, leftLegProfile, 4.0F, 12.0F, 4.0F);
+                }
             }
         }
 
-        // 2. Head fallback scaling (skipped when using baked custom head geometry)
-        if (!profile.replacesHead()) {
-            PlayerLimbProfile headProfile = profile.getPart(PlayerBodyPart.HEAD);
-            if (headProfile.isModified()) {
-                applyScale(this.head, headProfile, 8.0F, 8.0F, 8.0F);
-                applyScale(this.hat, headProfile, 8.0F, 8.0F, 8.0F);
-            }
+        // Additive slow circular head sway while sleeping (compatible with EMF/ETF, sitting, crawling, swimming, elytra)
+        if (isStandingSleeping) {
+            applyStandingSleepHeadMotion(player, ageInTicks);
         }
+    }
 
-        // 3. Arm fallback scaling (skipped when using baked custom arm geometry)
-        if (!profile.replacesArms()) {
-            PlayerLimbProfile rightArmProfile = profile.getPart(PlayerBodyPart.RIGHT_ARM);
-            if (rightArmProfile.isModified()) {
-                applyScale(this.rightArm, rightArmProfile, baseArmWidth, 12.0F, 4.0F);
-            }
-            PlayerLimbProfile leftArmProfile = profile.getPart(PlayerBodyPart.LEFT_ARM);
-            if (leftArmProfile.isModified()) {
-                applyScale(this.leftArm, leftArmProfile, baseArmWidth, 12.0F, 4.0F);
-            }
-        }
+    /**
+     * Applies a gentle additive circular head sway while bedless sleeping so other players
+     * can clearly tell the player is asleep without breaking sitting, crawling, swimming, elytra, or animation mods.
+     */
+    @Unique
+    private void applyStandingSleepHeadMotion(Player player, float ageInTicks) {
+        // One smooth circular cycle takes ~3.5 seconds (0.09 rad/tick)
+        float angle = ageInTicks * 0.09F;
+        // Skip extra downward droop while swimming, crawling, or gliding so the head does not clip into the chest
+        boolean horizontalPose = player.getPose() == Pose.SWIMMING || player.isFallFlying();
+        float baseDroop = horizontalPose ? 0.0F : 0.22F;
 
-        // 4. Leg fallback scaling (skipped when using baked custom leg geometry)
-        if (!profile.replacesLegs()) {
-            PlayerLimbProfile rightLegProfile = profile.getPart(PlayerBodyPart.RIGHT_LEG);
-            if (rightLegProfile.isModified()) {
-                applyScale(this.rightLeg, rightLegProfile, 4.0F, 12.0F, 4.0F);
-            }
-            PlayerLimbProfile leftLegProfile = profile.getPart(PlayerBodyPart.LEFT_LEG);
-            if (leftLegProfile.isModified()) {
-                applyScale(this.leftLeg, leftLegProfile, 4.0F, 12.0F, 4.0F);
-            }
-        }
+        float deltaPitch = baseDroop + Mth.sin(angle) * 0.10F;
+        float deltaYaw = Mth.cos(angle) * 0.20F;
+        float deltaRoll = Mth.sin(angle) * 0.08F;
+
+        this.head.xRot += deltaPitch;
+        this.head.yRot += deltaYaw;
+        this.head.zRot += deltaRoll;
+
+        this.hat.xRot += deltaPitch;
+        this.hat.yRot += deltaYaw;
+        this.hat.zRot += deltaRoll;
     }
 
     /**

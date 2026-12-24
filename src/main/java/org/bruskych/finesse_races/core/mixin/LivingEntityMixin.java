@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Mixin for all living entities.
+ * Handles push prevention during race selection and prevents bed-snapping during bedless sleep.
  */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
@@ -21,8 +22,6 @@ public abstract class LivingEntityMixin {
      */
     @Inject(method = "isPushable", at = @At("HEAD"), cancellable = true)
     private void finesseRaces$preventPushingWhileSelecting(CallbackInfoReturnable<Boolean> cir) {
-
-        // Check - the current entity is a player?
         if ((Object) this instanceof Player player) {
             if (PlayerConditionHandler.isSelectingRace(player)) {
                 cir.setReturnValue(false);

@@ -8,6 +8,8 @@
   "gui.finesse_races.page": "Страница %s из %s",
   "gui.finesse_races.abilities": "Способности",
   "gui.finesse_races.race_story": "История расы",
+  "gui.finesse_races.button.sleep_standing": "Поспать",
+  "gui.finesse_races.button.wake_up": "Проснуться",
 
   "race.finesse_races.dwarf.name": "Дворф",
   "race.finesse_races.dwarf.story": "TODO: История дворфов...",
@@ -40,6 +42,10 @@
   "commands.finesse_races.starterkit.success": "Набор расы '%s' выдан %s",
 
   "death.attack.finesse_races.enderian_water_damage": "%1$s растворился в воде",
+  "death.attack.finesse_races.enderian_unsafe_sleep": "%1$s погиб от кошмара в чужом измерении",
+
+  "message.finesse_races.enderian.cannot_sleep_in_bed": "Ваше тело не может спать на кровати",
+  "message.finesse_races.enderian.unsafe_sleep_wake": "Нестабильность этого измерения резко вырвала вас из сна!",
 
   "trait.finesse_races.step_height.tooltip": "Высота шага: %s",
   "trait.finesse_races.block_reach.tooltip": "Дальность установки блоков: %s",
@@ -71,5 +77,8 @@
   "ability.finesse_races.ender_kinship.desc": "Эндермены больше не проявляют агрессию, когда вы смотрите им в глаза. Они нападут только в ответ на ваш удар.",
 
   "ability.finesse_races.ender_regen.title": "Синтез",
-  "ability.finesse_races.ender_regen.desc": "У эндерца нет шкалы голода — вместо неё отображается запас естественной регенерации. Еда восполняет этот запас, а при пустой шкале регенерация просто прекращается."
+  "ability.finesse_races.ender_regen.desc": "У эндерца нет шкалы голода — вместо неё отображается запас естественной регенерации. Еда восполняет этот запас, а при пустой шкале регенерация просто прекращается.",
+
+  "ability.finesse_races.ender_sleep.title": "Инэмури",
+  "ability.finesse_races.ender_sleep.desc": "Не может спать на кроватях или подобной мебели и устанавливать с их помощью точку возрождения, зато может заснуть стоя в любом месте Верхнего мира. Попытка уснуть в Незере или Энде может плохо кончиться."
 }
