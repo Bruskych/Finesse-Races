@@ -1,28 +1,23 @@
 # Finesse Races — Block Tags Guide
 
-A reference list of datapack block tag files used by race abilities in Finesse Races.
-All files are located at: `data/finesse_races/tags/blocks/<tag_name>.json`
+A simple list of block blacklist files used by race abilities in Finesse Races.
+All files are located in: `data/finesse_races/tags/blocks/`
 
 ## Block Tag List
 
-| File Name | Race | Ability | Purpose |
+| File | Race | Ability | What it does |
 | :--- | :--- | :--- | :--- |
-| `psychosis_sight_blockers.json` | Enderian (`enderian`) | Psychosis (`EnderPsychosisAbility`) | Blacklist of non-occluding blocks that still block eye contact when their collision shape intersects the line of sight (for example, solid doors and trapdoors without windows). Open doors/trapdoors do not block sight. |
+| `psychosis_sight_blockers.json` | Enderian | Psychosis | Blocks listed here stop eye contact from triggering Psychosis (for example, closed solid doors, trapdoors, or walls). |
 
-## Tag Details
+## Notes
 
-### `psychosis_sight_blockers.json`
-- Race: Enderian (`enderian`)
-- Ability: Psychosis (`EnderPsychosisAbility`)
-- Path: `data/finesse_races/tags/blocks/psychosis_sight_blockers.json`
-- What to put here: solid blocks without `.noOcclusion()` override — solid doors (`spruce_door`, `dark_oak_door`, `birch_door`, `crimson_door`, `warped_door`), solid trapdoors (`spruce_trapdoor`, `dark_oak_trapdoor`, `crimson_trapdoor`, `warped_trapdoor`), or optional modded opaque non-full blocks. Do not add doors/trapdoors with windows or holes (such as `oak_door` or `iron_door`).
-- How it works: full opaque cubes (`canOcclude() == true`), lava, slabs, and stairs are handled automatically. Blocks in this blacklist are tested by their actual `getCollisionShape`, so they only block Psychosis when physically crossing the eye-to-eye ray.
+- Open doors and trapdoors do not block sight — only when they are physically between your eyes and the target.
+- Full solid blocks (stone, dirt, planks, etc.), lava, slabs, and stairs already block sight automatically.
+- Transparent blocks (glass, panes, ice, bars, fences, leaves, water) let sight pass through.
+- For blocks from other mods, use `{ "id": "modid:block_name", "required": false }` so removing a mod will not break the list.
+- You can also add whole block groups with `#`, for example `{ "id": "#minecraft:walls", "required": false }`.
 
-## Adding Modded Blocks Safely
-
-Use `{ "id": "modid:block_name", "required": false }` for blocks from optional third-party mods so removing a mod does not break the tag. Groups are supported with `#` (for example, `{ "id": "#minecraft:walls", "required": false }`).
-
-## Example
+## Example (`psychosis_sight_blockers.json`)
 
 ```json
 {
@@ -41,4 +36,4 @@ Use `{ "id": "modid:block_name", "required": false }` for blocks from optional t
 }
 ```
 
-Use `/reload` in-game to apply datapack changes immediately.
+Run `/reload` in-game to apply your changes.
