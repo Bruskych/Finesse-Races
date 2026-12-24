@@ -28,6 +28,9 @@ public class FineSounds {
     public static final RegistryObject<SoundEvent> ENDERIAN_WATER_DAMAGE =
             registerSound("enderian_water_damage");
 
+    public static final RegistryObject<SoundEvent> ENDERIAN_PSYCHOSIS_LOOP =
+            registerSound("enderian_psychosis_loop");
+
     /**
      * A helper method to register a sound event with minimal boilerplate.
      * Prevents string duplication by using the provided name for both the registry and the ResourceLocation.

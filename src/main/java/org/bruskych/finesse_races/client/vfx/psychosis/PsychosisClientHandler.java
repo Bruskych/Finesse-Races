@@ -6,6 +6,7 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -61,6 +62,7 @@ public final class PsychosisClientHandler {
     private static float[] distFromCenter = new float[0];
     private static DynamicTexture noiseTexture;
     private static NativeImage noiseImage;
+    private static PsychosisSoundInstance activeSound;
 
     /**
      * Prevents instantiation of this client event subscriber.
@@ -160,8 +162,8 @@ public final class PsychosisClientHandler {
     }
 
     /**
-     * Regenerates the animated oval static texture once per client tick
-     * only while psychosis is active in first-person view.
+     * Updates the looping psychosis sound and regenerates the animated oval static texture
+     * once per client tick while psychosis is active.
      */
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
@@ -170,13 +172,28 @@ public final class PsychosisClientHandler {
         }
 
         Minecraft mc = Minecraft.getInstance();
-        Player player = mc.player;
-        if (player == null || mc.isPaused() || mc.gameRenderer.getMainCamera().isDetached()) {
+        LocalPlayer player = mc.player;
+        if (player == null) {
+            activeSound = null;
+            return;
+        }
+        if (mc.isPaused()) {
             return;
         }
 
         float intensity = PsychosisManager.getIntensity(player);
         if (intensity <= 0.01F) {
+            return;
+        }
+
+        // Start the looping sound once while psychosis is active
+        if (activeSound == null || activeSound.isStopped() || !mc.getSoundManager().isActive(activeSound)) {
+            activeSound = new PsychosisSoundInstance(player);
+            mc.getSoundManager().play(activeSound);
+        }
+
+        // Visual static overlay is strictly first-person
+        if (mc.gameRenderer.getMainCamera().isDetached()) {
             return;
         }
 

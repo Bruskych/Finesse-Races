@@ -16,5 +16,15 @@
         "volume": 1.5
       }
     ]
+  },
+  "enderian_psychosis_loop": {
+    "category": "player",
+    "subtitle": "subtitles.finesse_races.enderian_psychosis_loop",
+    "sounds": [
+      {
+        "name": "finesse_races:entity/player/enderian/psychosis_loop",
+        "stream": false
+      }
+    ]
   }
 }
