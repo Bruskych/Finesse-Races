@@ -20,6 +20,9 @@ import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.animal.SnowGolem;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
@@ -222,7 +225,8 @@ public final class PsychosisManager {
 
     /**
      * Returns {@code true} if the entity can trigger psychosis (excludes Endermen, Enderian players,
-     * spectators, invisible entities, and dead entities).
+     * entities wearing a carved pumpkin, snow golems with a pumpkin, spectators, invisible entities,
+     * and dead entities).
      */
     private static boolean isEligibleObserver(ServerPlayer self, LivingEntity entity) {
         if (entity == self || !entity.isAlive() || entity.isSpectator() || entity.isInvisible()) {
@@ -236,6 +240,14 @@ public final class PsychosisManager {
             if (otherRace != null && "enderian".equals(otherRace.getId())) {
                 return false;
             }
+        }
+        // Entities wearing a carved pumpkin hide their eyes from psychosis
+        if (entity.getItemBySlot(EquipmentSlot.HEAD).is(Blocks.CARVED_PUMPKIN.asItem())) {
+            return false;
+        }
+        // Snow golems store their pumpkin in a dedicated flag instead of the head armor slot
+        if (entity instanceof SnowGolem snowGolem && snowGolem.hasPumpkin()) {
+            return false;
         }
         return true;
     }
