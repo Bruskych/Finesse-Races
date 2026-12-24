@@ -22,7 +22,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.SnowGolem;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.AbstractSkullBlock;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
@@ -54,6 +58,11 @@ public final class PsychosisManager {
     // Datapack blacklist of non-occluding blocks (e.g., solid doors/trapdoors) that block sight when their shape hits the ray
     public static final TagKey<Block> SIGHT_BLOCKERS_TAG = BlockTags.create(
             ResourceLocation.fromNamespaceAndPath(FinesseRaces.MOD_ID, "psychosis_sight_blockers")
+    );
+
+    // Datapack whitelist of head items (e.g., carved pumpkins, #forge:heads, custom masks) that hide eyes from psychosis
+    public static final TagKey<Item> PSYCHOSIS_MASKS_TAG = ItemTags.create(
+            ResourceLocation.fromNamespaceAndPath(FinesseRaces.MOD_ID, "psychosis_masks")
     );
 
     // Cooldown between forced psychosis teleports (60 ticks = 3 seconds)
@@ -225,8 +234,7 @@ public final class PsychosisManager {
 
     /**
      * Returns {@code true} if the entity can trigger psychosis (excludes Endermen, Enderian players,
-     * entities wearing a carved pumpkin, snow golems with a pumpkin, spectators, invisible entities,
-     * and dead entities).
+     * entities wearing a sight-hiding mask/pumpkin/head, spectators, invisible entities, and dead entities).
      */
     private static boolean isEligibleObserver(ServerPlayer self, LivingEntity entity) {
         if (entity == self || !entity.isAlive() || entity.isSpectator() || entity.isInvisible()) {
@@ -241,15 +249,36 @@ public final class PsychosisManager {
                 return false;
             }
         }
-        // Entities wearing a carved pumpkin hide their eyes from psychosis
-        if (entity.getItemBySlot(EquipmentSlot.HEAD).is(Blocks.CARVED_PUMPKIN.asItem())) {
-            return false;
-        }
-        // Snow golems store their pumpkin in a dedicated flag instead of the head armor slot
-        if (entity instanceof SnowGolem snowGolem && snowGolem.hasPumpkin()) {
+        // Entities wearing a pumpkin, mob head, or sight mask hide their eyes from psychosis
+        if (isWearingSightMask(entity)) {
             return false;
         }
         return true;
+    }
+
+    /**
+     * Returns {@code true} if the entity's eyes are hidden by a carved pumpkin, a vanilla or modded
+     * mob skull ({@link AbstractSkullBlock}), a snow golem pumpkin, or an item in {@link #PSYCHOSIS_MASKS_TAG}.
+     */
+    private static boolean isWearingSightMask(LivingEntity entity) {
+        // Snow golems store their pumpkin in a dedicated flag instead of the head armor slot
+        if (entity instanceof SnowGolem snowGolem && snowGolem.hasPumpkin()) {
+            return true;
+        }
+
+        ItemStack head = entity.getItemBySlot(EquipmentSlot.HEAD);
+        if (head.isEmpty()) {
+            return false;
+        }
+
+        // Covers carved pumpkins, #forge:heads, and custom datapack masks/goggles
+        if (head.is(PSYCHOSIS_MASKS_TAG)) {
+            return true;
+        }
+
+        // Automatically covers all vanilla mob skulls and modded skull blocks
+        return head.getItem() instanceof BlockItem blockItem
+                && blockItem.getBlock() instanceof AbstractSkullBlock;
     }
 
     /**

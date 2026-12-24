@@ -24,3 +24,6 @@ forge*changelog.txt
 .project/
 bin/
 *.launch
+
+# MACOS
+.DS_Store

@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:carved_pumpkin",
+    { "id": "#c:heads", "required": false },
+    { "id": "#forge:heads", "required": false }
+  ]
+}
