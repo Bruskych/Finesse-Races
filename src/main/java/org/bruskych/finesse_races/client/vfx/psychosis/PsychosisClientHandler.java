@@ -46,6 +46,9 @@ public final class PsychosisClientHandler {
     // Maximum peak opacity (vivid static while still keeping the target visible)
     private static final float MAX_NOISE_ALPHA = 0.62F;
 
+    // Subtle camera FOV pull-in at peak psychosis intensity (8% zoom)
+    private static final double MAX_FOV_PULL_IN = 0.08D;
+
     private static final RandomSource NOISE_RANDOM = RandomSource.create();
     private static final ResourceLocation PALETTE_TEXTURE = ResourceLocation.fromNamespaceAndPath(
             FinesseRaces.MOD_ID, "textures/vfx/psychosis_palette.png"
@@ -266,6 +269,27 @@ public final class PsychosisClientHandler {
         event.setYaw(event.getYaw() + yawJitter);
         event.setPitch(event.getPitch() + pitchJitter);
         event.setRoll(event.getRoll() + rollJitter);
+    }
+
+    /**
+     * Applies a subtle camera FOV pull-in as psychosis intensity builds, creating a gentle tunnel-vision focus.
+     */
+    @SubscribeEvent
+    public static void onComputeFov(ViewportEvent.ComputeFov event) {
+        Minecraft mc = Minecraft.getInstance();
+        Player player = mc.player;
+        if (player == null || mc.isPaused()) {
+            return;
+        }
+
+        float intensity = PsychosisManager.getIntensity(player);
+        if (intensity <= 0.01F) {
+            return;
+        }
+
+        // Smooth pull-in curve (starts gently and tightens toward peak intensity)
+        double pullIn = intensity * (0.4D + 0.6D * intensity) * MAX_FOV_PULL_IN;
+        event.setFOV(event.getFOV() * (1.0D - pullIn));
     }
 
     /**

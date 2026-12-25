@@ -25,11 +25,14 @@ import net.minecraft.world.entity.animal.SnowGolem;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.AbstractSkullBlock;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.entity.Mob;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.EntityTeleportEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -75,6 +78,25 @@ public final class PsychosisManager {
     private static final Map<UUID, Float> SERVER_INTENSITY = new ConcurrentHashMap<>();
     private static final Map<UUID, Float> CLIENT_INTENSITY = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> LAST_TELEPORT_TIME = new ConcurrentHashMap<>();
+
+    // Delay before blinking back to solid ground after a mid-air psychosis strike (4 ticks = 0.2 seconds)
+    private static final long AIR_RETURN_DELAY_TICKS = 4L;
+
+    private static final Map<UUID, PendingReturn> PENDING_RETURNS = new ConcurrentHashMap<>();
+
+    /**
+     * Stores the player's origin position and rotation for an automatic return blink after a mid-air strike.
+     */
+    private record PendingReturn(
+            ResourceKey<Level> dimension,
+            double x,
+            double y,
+            double z,
+            float yaw,
+            float pitch,
+            long returnTick
+    ) {
+    }
 
     /**
      * Prevents instantiation of this static manager.
@@ -132,6 +154,9 @@ public final class PsychosisManager {
             return;
         }
 
+        // Handle scheduled return blink if the player just struck a flying/mid-air target
+        tickPendingReturn(player);
+
         UUID uuid = player.getUUID();
         if (!player.isAlive() || player.isSpectator() || player.isCreative()) {
             SERVER_STARE_TICKS.remove(uuid);
@@ -177,6 +202,32 @@ public final class PsychosisManager {
     }
 
     /**
+     * Checks whether an entity is looking back at the player's eyes.
+     * For {@link Mob} entities, clamps the required vertical pitch to {@link Mob#getMaxHeadXRot()}
+     * so short mobs (wolves, cats, pigs, etc.) looking up at a tall Enderian still register eye contact.
+     */
+    private static boolean isEntityLookingBack(LivingEntity entity, Vec3 dirToPlayer, double tolerance) {
+        if (entity instanceof Mob mob) {
+            double horizDist = Math.hypot(dirToPlayer.x, dirToPlayer.z);
+            float requiredYaw = (float) (Mth.atan2(dirToPlayer.z, dirToPlayer.x) * (180.0D / Math.PI)) - 90.0F;
+            float requiredPitch = (float) -(Mth.atan2(dirToPlayer.y, horizDist) * (180.0D / Math.PI));
+
+            // Mobs cannot tilt their head past getMaxHeadXRot() (usually 40 deg), so compare against their max possible pitch
+            float maxPitch = Math.max(10.0F, mob.getMaxHeadXRot());
+            float clampedPitch = Mth.clamp(requiredPitch, -maxPitch, maxPitch);
+
+            float maxAngleDeg = (float) Math.max(12.0D, Math.toDegrees(Math.acos(Mth.clamp(tolerance, -1.0D, 1.0D))) * 1.35D);
+            float yawDiff = Math.abs(Mth.degreesDifference(mob.getYHeadRot(), requiredYaw));
+            float pitchDiff = Math.abs(Mth.degreesDifference(mob.getXRot(), clampedPitch));
+
+            return yawDiff <= maxAngleDeg && pitchDiff <= maxAngleDeg;
+        }
+
+        Vec3 entityLook = entity.getViewVector(1.0F).normalize();
+        return entityLook.dot(dirToPlayer) >= tolerance;
+    }
+
+    /**
      * Finds the closest non-Ender living entity within {@code maxDistance} that shares mutual
      * direct eye contact and unobstructed line of sight with the player.
      */
@@ -206,17 +257,16 @@ public final class PsychosisManager {
             double dist = Math.sqrt(distSqr);
             Vec3 dirPlayerToEntity = playerToEntity.scale(1.0D / dist);
 
-            // 1. Player is looking directly at the entity's eyes (vanilla Enderman cone tolerance)
+            // 1. Player is looking at the entity's eyes/face (slightly more forgiving up close for long-snout mobs like wolves)
             double playerDot = playerLook.dot(dirPlayerToEntity);
             double tolerance = 1.0D - (0.045D / Math.max(1.0D, dist));
-            if (playerDot < tolerance) {
+            double playerTolerance = (dist < 4.0D) ? Math.min(tolerance, 0.94D) : tolerance;
+            if (playerDot < playerTolerance) {
                 continue;
             }
 
-            // 2. Entity is looking directly back into the player's eyes
-            Vec3 entityLook = entity.getViewVector(1.0F).normalize();
-            double entityDot = entityLook.dot(dirPlayerToEntity.scale(-1.0D));
-            if (entityDot < tolerance) {
+            // 2. Entity is looking directly back into the player's eyes (accounts for Mob's 40-degree neck pitch limit)
+            if (!isEntityLookingBack(entity, dirPlayerToEntity.scale(-1.0D), tolerance)) {
                 continue;
             }
 
@@ -331,6 +381,8 @@ public final class PsychosisManager {
         double oldX = player.getX();
         double oldY = player.getY();
         double oldZ = player.getZ();
+        float oldYaw = player.getYRot();
+        float oldPitch = player.getXRot();
         double halfHeight = player.getBbHeight() * 0.5D;
 
         // Origin sound & portal particles
@@ -354,6 +406,80 @@ public final class PsychosisManager {
         // Immediately swing and strike the observer
         player.swing(InteractionHand.MAIN_HAND, true);
         player.attack(target);
+
+        // If there is no solid ground or water beneath the destination, blink right back after 0.2s
+        if (!hasSafeFooting(level, finalX, finalY, finalZ)) {
+            player.resetFallDistance();
+            player.setDeltaMovement(Vec3.ZERO);
+            player.hurtMarked = true;
+            PENDING_RETURNS.put(
+                    player.getUUID(),
+                    new PendingReturn(level.dimension(), oldX, oldY, oldZ, oldYaw, oldPitch, now + AIR_RETURN_DELAY_TICKS)
+            );
+        }
+    }
+
+    /**
+     * Keeps a mid-air striker hovering briefly and blinks them back to their origin spot once the delay elapses.
+     */
+    private static void tickPendingReturn(ServerPlayer player) {
+        UUID uuid = player.getUUID();
+        PendingReturn pending = PENDING_RETURNS.get(uuid);
+        if (pending == null) {
+            return;
+        }
+
+        if (!player.isAlive() || player.isSpectator() || !player.level().dimension().equals(pending.dimension())) {
+            PENDING_RETURNS.remove(uuid);
+            return;
+        }
+
+        ServerLevel level = player.serverLevel();
+        if (level.getGameTime() < pending.returnTick()) {
+            // Brief hover so the player does not fall or take fall damage during the 0.2s mid-air strike
+            player.resetFallDistance();
+            Vec3 vel = player.getDeltaMovement();
+            if (vel.y < 0.0D) {
+                player.setDeltaMovement(vel.x, 0.0D, vel.z);
+                player.hurtMarked = true;
+            }
+            return;
+        }
+
+        PENDING_RETURNS.remove(uuid);
+
+        // Fire EnderEntity teleport event so a second Ghost Afterimage stays behind in mid-air
+        EntityTeleportEvent.EnderEntity returnEvent = new EntityTeleportEvent.EnderEntity(
+                player, pending.x(), pending.y(), pending.z()
+        );
+        if (MinecraftForge.EVENT_BUS.post(returnEvent)) {
+            return;
+        }
+
+        double halfHeight = player.getBbHeight() * 0.5D;
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.15F);
+        level.sendParticles(ParticleTypes.PORTAL, player.getX(), player.getY() + halfHeight, player.getZ(), 20, 0.35D, 0.6D, 0.35D, 0.15D);
+
+        player.resetFallDistance();
+        player.setDeltaMovement(Vec3.ZERO);
+        player.hurtMarked = true;
+        player.teleportTo(level, returnEvent.getTargetX(), returnEvent.getTargetY(), returnEvent.getTargetZ(), pending.yaw(), pending.pitch());
+
+        level.playSound(null, returnEvent.getTargetX(), returnEvent.getTargetY(), returnEvent.getTargetZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.15F);
+        level.sendParticles(ParticleTypes.PORTAL, returnEvent.getTargetX(), returnEvent.getTargetY() + halfHeight, returnEvent.getTargetZ(), 20, 0.35D, 0.6D, 0.35D, 0.15D);
+    }
+
+    /**
+     * Returns {@code true} if there is solid ground within 2 blocks directly below the given position.
+     */
+    private static boolean hasSafeFooting(ServerLevel level, double x, double y, double z) {
+        for (double offset = 0.15D; offset <= 2.15D; offset += 1.0D) {
+            BlockPos checkPos = BlockPos.containing(x, y - offset, z);
+            if (!level.getBlockState(checkPos).getCollisionShape(level, checkPos).isEmpty()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -462,6 +588,7 @@ public final class PsychosisManager {
         SERVER_STARE_TICKS.remove(uuid);
         SERVER_INTENSITY.remove(uuid);
         LAST_TELEPORT_TIME.remove(uuid);
+        PENDING_RETURNS.remove(uuid);
     }
 
     /**
@@ -472,5 +599,6 @@ public final class PsychosisManager {
         SERVER_STARE_TICKS.clear();
         SERVER_INTENSITY.clear();
         LAST_TELEPORT_TIME.clear();
+        PENDING_RETURNS.clear();
     }
 }
