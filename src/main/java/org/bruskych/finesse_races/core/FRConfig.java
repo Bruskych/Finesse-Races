@@ -98,10 +98,22 @@ public final class FRConfig {
      */
     public static final class Client {
 
+        public final ForgeConfigSpec.IntValue previewNightOverlayInset;
+
         /**
          * Registers client-side visual, HUD, particle, and VFX options.
          */
         public Client(ForgeConfigSpec.Builder builder) {
+            builder.push("Race Selection Screen");
+
+            previewNightOverlayInset = styledComment(builder,
+                    "Inset (in GUI pixels) between the outer edge of the 3D race preview box and the",
+                    "dark night-mode overlay. Default is 1 (keeps a 1px outer frame border untinted).",
+                    "Increase this value if your resource pack uses a thicker preview border."
+            ).defineInRange("Night Overlay Border Inset", 1, 0, 16);
+
+            builder.pop();
+
             builder.push("Visuals");
             // TODO: Add toggles for race particles, first-person visibility, and afterimage VFX here
             builder.pop();

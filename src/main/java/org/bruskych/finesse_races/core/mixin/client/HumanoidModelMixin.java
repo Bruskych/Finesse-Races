@@ -1,5 +1,6 @@
 package org.bruskych.finesse_races.core.mixin.client;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -17,6 +18,7 @@ import org.bruskych.finesse_races.gameplay.races.appearance.PlayerBodyPart;
 import org.bruskych.finesse_races.gameplay.races.appearance.PlayerLimbProfile;
 import org.bruskych.finesse_races.gameplay.races.core.AbstractRace;
 import org.bruskych.finesse_races.gameplay.races.core.RaceManager;
+import org.bruskych.finesse_races.client.gui.widgets.RacePreviewWidget;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -102,7 +104,10 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
         float psychosisIntensity = PsychosisManager.getIntensity(player);
         boolean isStandingSleeping = StandingSleepManager.isStandingSleeping(player);
         PlayerAppearanceProfile profile = race.getAppearanceProfile();
-        if (!profile.hasVisualModifications() && !isStandingSleeping && psychosisIntensity <= 0.01F) {
+        if (!profile.hasVisualModifications()
+                && !isStandingSleeping
+                && psychosisIntensity <= 0.01F
+                && RacePreviewWidget.getActivePreviewRender() == null) {
             return;
         }
         this.finesseRaces$poseModified = true;
@@ -185,6 +190,13 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
             this.hat.xRot += dx;
             this.hat.yRot += dy;
             this.hat.zRot += dz;
+        }
+
+        // Apply interactive limb posing while rendering inside RaceSelectionScreen's 3D preview
+        RacePreviewWidget preview = RacePreviewWidget.getActivePreviewRender();
+        if (preview != null && entity == Minecraft.getInstance().player) {
+            preview.applyCustomLimbPose((PlayerModel<?>) (Object) this);
+            this.finesseRaces$poseModified = true;
         }
     }
 

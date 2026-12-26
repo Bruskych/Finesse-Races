@@ -220,6 +220,26 @@ public abstract class AbstractRace {
     public EntityDimensions getSeatedDimensions() { return this.seatedDimensions; }
     public float getSeatedEyeHeight() { return this.seatedEyeHeight; }
 
+    /**
+     * Computes hitbox dimensions for the given pose and head pitch angle (in radians).
+     * Override in races whose hitbox dynamically changes with head tilt (e.g., Demon horns).
+     */
+    public EntityDimensions getDynamicDimensions(Pose pose, boolean seated, float headPitchRadians) {
+        if (seated) {
+            return this.seatedDimensions;
+        }
+        EntityDimensions custom = this.dimensionsProfile.getDimensions(pose);
+        if (custom != null) {
+            return custom;
+        }
+        return switch (pose) {
+            case CROUCHING -> EntityDimensions.scalable(0.6F, 1.5F);
+            case SWIMMING, FALL_FLYING, SPIN_ATTACK -> EntityDimensions.scalable(0.6F, 0.6F);
+            case SLEEPING, DYING -> EntityDimensions.fixed(0.2F, 0.2F);
+            default -> EntityDimensions.scalable(0.6F, 1.8F);
+        };
+    }
+
     // Visual appearance profile (custom limb geometry, textures, and armor fitting)
     public PlayerAppearanceProfile getAppearanceProfile() { return PlayerAppearanceProfile.EMPTY; }
 

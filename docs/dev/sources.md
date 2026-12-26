@@ -1649,6 +1649,292 @@
 
 ---
 
+## S081
+
+- Дата доступа: 26.12.2026
+- Название: InventoryScreen
+- Автор: Forge Development LLC / Lexxie
+- Ссылка: https://lexxie.dev/forge/1.20.1/net/minecraft/client/gui/screens/inventory/InventoryScreen.html
+- Платформа: Lexxie.dev (Forge Javadocs)
+- Дата публикации: Не указана
+
+### Что изучено
+
+- Ванильный эталон отрисовки трёхмерной сущности внутри 2D-экрана интерфейса (`renderEntityInInventory`): настройка масштаба матрицы `PoseStack`, инвертирование осей, ориентация камеры и сброс освещения после вывода модели.
+
+### Где использовано
+
+- В `RacePreviewWidget` как архитектурная основа для рендера живой 3D-модели игрока в окне предпросмотра на экране выбора расы.
+
+---
+
+## S082
+
+- Дата доступа: 26.12.2026
+- Название: EntityRenderDispatcher
+- Автор: Forge Development LLC / Lexxie
+- Ссылка: https://lexxie.dev/forge/1.20.1/net/minecraft/client/renderer/entity/EntityRenderDispatcher.html
+- Платформа: Lexxie.dev (Forge Javadocs)
+- Дата публикации: Не указана
+
+### Что изучено
+
+- Методы прямого рендера сущности в пользовательский `PoseStack` (`render(...)`), переопределение ориентации камеры (`overrideCameraOrientation(...)`) и временное отключение теней под ногами (`setRenderShadow(false)`).
+
+### Где использовано
+
+- В `RacePreviewWidget#renderPreviewPlayer` для отрисовки модели игрока с настраиваемым светом (дневным и ночным) без теней и с корректным откликом на наклон камеры.
+
+---
+
+## S083
+
+- Дата доступа: 26.12.2026
+- Название: LivingEntityRenderer
+- Автор: Forge Development LLC / Lexxie
+- Ссылка: https://lexxie.dev/forge/1.20.1/net/minecraft/client/renderer/entity/LivingEntityRenderer.html
+- Платформа: Lexxie.dev (Forge Javadocs)
+- Дата публикации: Не указана
+
+### Что изучено
+
+- Точная последовательность матричных преобразований пространства модели гуманоида (`scale(-1, -1, 1)`, масштаб `0.9375`, сдвиг по оси Y на `-1.501` блока) перед вызовом `ModelPart#translateAndRotate`.
+
+### Где использовано
+
+- В `RacePreviewWidget#applyNativePlayerModelSpace` и `getPartGeometry` для точного совпадения 3D-обводки конечностей и проверки наведения курсора с реальной геометрией широких и тонких рук игрока.
+
+---
+
+## S084
+
+- Дата доступа: 26.12.2026
+- Название: Lighting (Blaze3D)
+- Автор: Forge Development LLC / Lexxie
+- Ссылка: https://lexxie.dev/forge/1.20.1/com/mojang/blaze3d/platform/Lighting.html
+- Платформа: Lexxie.dev (Forge Javadocs)
+- Дата публикации: Не указана
+
+### Что изучено
+
+- Переключение профилей направленного освещения GUI: `Lighting.setupForEntityInInventory()` для объёмного освещения 3D-сущности и `Lighting.setupFor3DItems()` для восстановления стандартного освещения иконок интерфейса.
+
+### Где использовано
+
+- В `RacePreviewWidget#renderPreviewPlayer` до и после отрисовки 3D-модели персонажа, чтобы не нарушать освещение остальных элементов экрана.
+
+---
+
+## S085
+
+- Дата доступа: 26.12.2026
+- Название: RenderSystem (Blaze3D)
+- Автор: Forge Development LLC / Lexxie
+- Ссылка: https://lexxie.dev/forge/1.20.1/com/mojang/blaze3d/systems/RenderSystem.html
+- Платформа: Lexxie.dev (Forge Javadocs)
+- Дата публикации: Не указана
+
+### Что изучено
+
+- Обёртка `RenderSystem.runAsFancy(...)` для гарантированной корректной отрисовки сложной 3D-геометрии и слоёв внутри 2D GUI-конвейера.
+
+### Где использовано
+
+- В `RacePreviewWidget#renderPreviewPlayer` при вызове `EntityRenderDispatcher#render(...)`.
+
+---
+
+## S086
+
+- Дата доступа: 26.12.2026
+- Название: JOML (Java OpenGL Math Library) — Matrix4f, Quaternionf & Vector4f
+- Автор: JOML Contributors
+- Ссылка: https://joml-ci.github.io/JOML/apidocs/org/joml/Matrix4f.html
+- Платформа: JOML Javadocs
+- Дата публикации: Не указана
+
+### Что изучено
+
+- Работа с 4×4 матрицами преобразований (`Matrix4f`), кватернионами вращения (`Quaternionf`, включая `rotateX/Y/Z` и `conjugate()` для биллбординга) и проекцией 3D-координат в экранное пространство (`Vector4f#mul(Matrix4f)`).
+
+### Где использовано
+
+- В `RacePreviewWidget` для 360-градусного вращения модели, привязки ника над головой лицом к камере, определения части тела под курсором мыши (3D hit-testing), разделения видимых и скрытых граней 3D-куба и проецирования 3D-линий каркаса и хитбокса в 2D-квады.
+
+---
+
+## S087
+
+- Дата доступа: 26.12.2026
+- Название: Font
+- Автор: Forge Development LLC / Lexxie
+- Ссылка: https://lexxie.dev/forge/1.20.1/net/minecraft/client/gui/Font.html
+- Платформа: Lexxie.dev (Forge Javadocs)
+- Дата публикации: Не указана
+
+### Что изучено
+
+- Отрисовка текста прямо в матричном 3D-пространстве с помощью `Font#drawInBatch(...)` в режиме `Font.DisplayMode.NORMAL` с прозрачным фоном (`backgroundColor = 0`) и измерение ширины строк через `Font#width(...)`.
+
+### Где использовано
+
+- В `RacePreviewWidget#renderPreviewNametag` для вывода чистого белого ника игрока над головой 3D-модели без серого фона.
+- В `AbilityCardWidget#wrapTextWithHyphens` для точного расчёта ширины слов и точки переноса с дефисом.
+
+---
+
+## S088
+
+- Дата доступа: 26.12.2026
+- Название: FormattedCharSequence
+- Автор: Forge Development LLC / Lexxie
+- Ссылка: https://lexxie.dev/forge/1.20.1/net/minecraft/util/FormattedCharSequence.html
+- Платформа: Lexxie.dev (Forge Javadocs)
+- Дата публикации: Не указана
+
+### Что изучено
+
+- Формирование готовых отформатированных строк для рендера шрифтом через `FormattedCharSequence.forward(...)` без потерь производительности.
+
+### Где использовано
+
+- В `AbilityCardWidget#wrapTextWithHyphens` для сборки списка строк описания способности с переносом длинных слов через дефис (`-`).
+
+---
+
+## S089
+
+- Дата доступа: 26.12.2026
+- Название: Pose
+- Автор: Forge Development LLC / Lexxie
+- Ссылка: https://lexxie.dev/forge/1.20.1/net/minecraft/world/entity/Pose.html
+- Платформа: Lexxie.dev (Forge Javadocs)
+- Дата публикации: Не указана
+
+### Что изучено
+
+- Перечисление игровых поз сущности (`Pose.STANDING`, `Pose.CROUCHING`, `Pose.SWIMMING` и др.), от которых зависят физические габариты хитбокса и высота глаз персонажа.
+
+### Где использовано
+
+- В `AbstractRace#getDynamicDimensions` и `RacePreviewWidget#renderPreviewHitbox` для расчёта и отображения хитбокса в позах «Стоя», «Сидя» и «Лёжа», а также в качестве точки расширения для будущих динамических хитбоксов (например, рогов Демона при наклоне головы).
+
+---
+
+## S090
+
+- Дата доступа: 26.12.2026
+- Название: Inventory
+- Автор: Forge Development LLC / Lexxie
+- Ссылка: https://lexxie.dev/forge/1.20.1/net/minecraft/world/entity/player/Inventory.html
+- Платформа: Lexxie.dev (Forge Javadocs)
+- Дата публикации: Не указана
+
+### Что изучено
+
+- Структура списков слотов игрока (`items`, `offhand`, `armor`, индекс выбранного слота `selected`) для безопасной временной подмены экипировки на стороне клиента.
+
+### Где использовано
+
+- В `RacePreviewWidget#renderPreviewPlayer` для отображения «голой» модели персонажа (без брони и предметов вроде Сферы расы в руках) с гарантированным восстановлением инвентаря в блоке `finally`.
+
+---
+
+## S091
+
+- Дата доступа: 26.12.2026
+- Название: Util
+- Автор: Forge Development LLC / Lexxie
+- Ссылка: https://lexxie.dev/forge/1.20.1/net/minecraft/Util.html
+- Платформа: Lexxie.dev (Forge Javadocs)
+- Дата публикации: Не указана
+
+### Что изучено
+
+- Монотонный таймер `Util.getMillis()` для расчёта реального времени между кадрами (`deltaSec`) независимо от частоты кадров (FPS).
+
+### Где использовано
+
+- В `RacePreviewWidget#renderWidget` и `mouseReleased` для плавного автоповорота модели, 1-секундной паузы после отпускания мыши, плавного возврата в исходную позу и физического затухания вращения от колёсика мыши.
+
+---
+
+## S092
+
+- Дата доступа: 26.12.2026
+- Название: Mth
+- Автор: Forge Development LLC / Lexxie
+- Ссылка: https://lexxie.dev/forge/1.20.1/net/minecraft/util/Mth.html
+- Платформа: Lexxie.dev (Forge Javadocs)
+- Дата публикации: Не указана
+
+### Что изучено
+
+- Математические утилиты Minecraft (`clamp`, `lerp`, `cos`, `sqrt`) для ограничения диапазонов углов, линейной интерполяции и нормализации векторов.
+
+### Где использовано
+
+- В `RacePreviewWidget` для анатомических ограничений углов головы, рук и ног, плавного возврата позы после перетаскивания, разбиения задних рёбер на пунктир и расчёта толщины 2D-линий каркаса.
+
+---
+
+## S093
+
+- Дата доступа: 26.12.2026
+- Название: SimpleSoundInstance
+- Автор: Forge Development LLC / Lexxie
+- Ссылка: https://lexxie.dev/forge/1.20.1/net/minecraft/client/resources/sounds/SimpleSoundInstance.html
+- Платформа: Lexxie.dev (Forge Javadocs)
+- Дата публикации: Не указана
+
+### Что изучено
+
+- Статический конструктор `SimpleSoundInstance.forUI(...)` для воспроизведения стандартного звука нажатия кнопки интерфейса (`SoundEvents.UI_BUTTON_CLICK`).
+
+### Где использовано
+
+- В `RacePreviewWidget#mouseClicked` при переключении угловых кнопок освещения (Солнце/Луна), хитбокса и поз (1/2/3).
+
+---
+
+## S094
+
+- Дата доступа: 26.12.2026
+- Название: ForgeConfigSpec
+- Автор: Forge Development LLC / Lexxie
+- Ссылка: https://lexxie.dev/forge/1.20.1/net/minecraftforge/common/ForgeConfigSpec.html
+- Платформа: Lexxie.dev (Forge Javadocs)
+- Дата публикации: Не указана
+
+### Что изучено
+
+- Построение клиентских и общих конфигураций Forge (`ForgeConfigSpec.Builder`), группировка секций (`push`/`pop`), комментарии и числовые параметры с ограничением диапазона (`defineInRange(...)`).
+
+### Где использовано
+
+- В `FRConfig.Client` (файл `config/finesse_races/client.toml`) для настройки отступа тёмного ночного фона от краёв окна 3D-превью (`Night Overlay Border Inset`), читаемой в `RacePreviewWidget`.
+
+---
+
+## S095
+
+- Дата доступа: 26.12.2026
+- Название: Tooltip
+- Автор: Forge Development LLC / Lexxie
+- Ссылка: https://lexxie.dev/forge/1.20.1/net/minecraft/client/gui/components/Tooltip.html
+- Платформа: Lexxie.dev (Forge Javadocs)
+- Дата публикации: Не указана
+
+### Что изучено
+
+- Создание и привязка стандартных всплывающих подсказок к виджетам (`Tooltip.create(...)` и `AbstractWidget#setTooltip(...)`).
+
+### Где использовано
+
+- В `RaceSelectionScreen` для отображения полного описания черт расы при наведении на компактные иконки `TraitPlateWidget` на больших масштабах интерфейса (GUI Scale 5–7).
+
+---
+
 ## S0
 
 - Дата доступа:

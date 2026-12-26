@@ -25,6 +25,8 @@ import org.bruskych.remedy_core.client.gui.widgets.PanelWidget;
 
 import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Comparator;
 import java.util.List;
 
@@ -62,13 +64,20 @@ public class RaceSelectionScreen extends Screen {
     private DotPaginationWidget paginationWidget;
     private final List<AbilityCardWidget> activeAbilityCards = new ArrayList<>();
     private final List<TraitPlateWidget> activeTraitPlates = new ArrayList<>();
+    private final Map<RaceAbility, Integer> savedAbilityCardPages = new HashMap<>();
     private List<AbstractRace> availableRaces;
     private int currentRaceIndex = 0;
 
     private int leftPageIndex = 0;
     private int centerPageIndex = 0;
-
-    private ImageButton centerPrevBtn, centerNextBtn;
+    private int traitPageIndex = 0;
+    private int totalTraitPages = 1;
+    private RacePreviewWidget activePreviewWidget;
+    private float previewYaw = 25.0F;
+    private float previewPitch = 0.0F;
+    private boolean previewNightMode = false;
+    private boolean previewShowHitbox = false;
+    private RacePreviewWidget.PreviewPose previewPose = RacePreviewWidget.PreviewPose.STANDING;
 
     /**
      * Constructor: sets the title of the screen
@@ -161,6 +170,10 @@ public class RaceSelectionScreen extends Screen {
                 selectedRaceIndex -> {
                     this.currentRaceIndex = selectedRaceIndex;
                     this.leftPageIndex = 0;
+                    this.centerPageIndex = 0;
+                    this.traitPageIndex = 0;
+                    this.activeAbilityCards.clear();
+                    this.savedAbilityCardPages.clear();
                     updatePanelButtons();
                     this.paginationWidget.setCurrentPage(this.currentRaceIndex);
                 }
@@ -227,9 +240,23 @@ public class RaceSelectionScreen extends Screen {
      * Updates internal panel pagination buttons and their active/disabled textures
      */
     private void updatePanelButtons() {
+        for (AbilityCardWidget card : this.activeAbilityCards) {
+            this.savedAbilityCardPages.put(card.getAbility(), card.getCurrentPage());
+        }
+
         leftPanel.clearChildren();
         centerPanel.clearChildren();
         rightPanel.clearChildren();
+
+        // SAVE 3D MODEL (CORNERS)
+        if (this.activePreviewWidget != null) {
+            this.previewYaw = this.activePreviewWidget.getYaw();
+            this.previewPitch = this.activePreviewWidget.getPitch();
+            this.previewNightMode = this.activePreviewWidget.isNightMode();
+            this.previewShowHitbox = this.activePreviewWidget.isShowHitbox();
+            this.previewPose = this.activePreviewWidget.getPreviewPose();
+            this.activePreviewWidget = null;
+        }
 
         this.activeAbilityCards.clear();
         List<List<RaceAbility>> allPages = getAllAbilityPages();
@@ -296,8 +323,8 @@ public class RaceSelectionScreen extends Screen {
             leftNextBtn.active = leftPageIndex < allPages.size() - 1;
             leftPanel.addChild(leftPanel.getWidth() - btnSize - margin, margin, leftNextBtn);
 
-            // Shift cards down to leave space for pagination
-            currentRelY = subtitleRelY + headerHeight + subtitleGap;
+            // Use actual pagination height (handles 2+ rows cleanly with equal top/bottom gaps)
+            currentRelY = subtitleRelY + miniPagination.getHeight() + subtitleGap;
         } else {
             // Shift start Y coordinate up if there is only 1 page
             currentRelY = subtitleRelY;
@@ -315,6 +342,7 @@ public class RaceSelectionScreen extends Screen {
                         leftPanel.getY() + currentRelY,
                         cardWidth, maxAllowedHeight, ability, TEXTURE_BACK
                 );
+                cardWidget.setCurrentPage(this.savedAbilityCardPages.getOrDefault(ability, 0));
                 leftPanel.addChild(margin, currentRelY, cardWidget);
 
                 this.activeAbilityCards.add(cardWidget);
@@ -332,55 +360,164 @@ public class RaceSelectionScreen extends Screen {
                     TEXTURE_BACK, currentRace.getPlateU(), currentRace.getPlateV(), true, FRColors.WHITE
             ));
 
-            // TRAITS
+            // TRAITS + 3D PLAYER PREVIEW (RIGHT PANEL)
             this.activeTraitPlates.clear();
             List<RaceTrait> traits = currentRace.getTraits();
 
+            int traitHeight = 18;
+            int traitMargin = 2;
+            int iconSize = 12;
+            int innerMargin = (traitHeight - iconSize) / 2;
+
+            // Compact icon-only mode on narrow screens / large GUI scales (5-7)
+            boolean compactTraits = this.panelWidth < 145;
+
+            int contentRelYNoPag = subtitleRelY;
+            int availHeightNoPag = this.panelHeight - contentRelYNoPag - margin;
+            int perPageNoPag = Math.max(1, (availHeightNoPag + traitMargin) / (traitHeight + traitMargin));
+            boolean hasTraitPages = traits.size() > perPageNoPag;
+
+            int rightContentStartY;
+            int traitsPerPage;
+
+            if (hasTraitPages) {
+                // Estimate pages first so MiniDotPaginationWidget can compute its exact height (1 or 2 rows)
+                int estAvail = this.panelHeight - (subtitleRelY + 8 + subtitleGap) - margin;
+                int estPerPage = Math.max(1, (estAvail + traitMargin) / (traitHeight + traitMargin));
+                int estPages = (int) Math.ceil((double) traits.size() / estPerPage);
+
+                MiniDotPaginationWidget rightPagination = new MiniDotPaginationWidget(
+                        rightPanel.getX() + headerRelX, rightPanel.getY() + subtitleRelY,
+                        headerWidth, estPages, this.traitPageIndex,
+                        TEXTURE_BUTT, true,
+                        pageIndex -> {
+                            this.traitPageIndex = pageIndex;
+                            updatePanelButtons();
+                        }
+                );
+
+                // Exact equal gap above and below pagination (handles 1 or 2+ rows)
+                rightContentStartY = subtitleRelY + rightPagination.getHeight() + subtitleGap;
+                int availHeightWithPag = this.panelHeight - rightContentStartY - margin;
+                traitsPerPage = Math.max(1, (availHeightWithPag + traitMargin) / (traitHeight + traitMargin));
+                this.totalTraitPages = (int) Math.ceil((double) traits.size() / traitsPerPage);
+                this.traitPageIndex = Math.max(0, Math.min(this.traitPageIndex, this.totalTraitPages - 1));
+
+                // Rebuild pagination if exact page count changed after accounting for 2+ rows
+                if (this.totalTraitPages != estPages) {
+                    rightPagination = new MiniDotPaginationWidget(
+                            rightPanel.getX() + headerRelX, rightPanel.getY() + subtitleRelY,
+                            headerWidth, this.totalTraitPages, this.traitPageIndex,
+                            TEXTURE_BUTT, true,
+                            pageIndex -> {
+                                this.traitPageIndex = pageIndex;
+                                updatePanelButtons();
+                            }
+                    );
+                }
+                rightPanel.addChild(headerRelX, subtitleRelY, rightPagination);
+
+                // Prev/Next buttons flanking the race name header
+                ImageButton rightPrevBtn = new ImageButton(
+                        0, 0, btnSize, btnSize,
+                        0, 0, btnSize, TEXTURE_BUTT, 256, 256,
+                        btn -> {
+                            if (this.traitPageIndex > 0) {
+                                this.traitPageIndex--;
+                                updatePanelButtons();
+                            }
+                        }
+                );
+                rightPrevBtn.active = this.traitPageIndex > 0;
+                rightPanel.addChild(margin, margin, rightPrevBtn);
+
+                ImageButton rightNextBtn = new ImageButton(
+                        0, 0, btnSize, btnSize,
+                        12, 0, btnSize, TEXTURE_BUTT, 256, 256,
+                        btn -> {
+                            if (this.traitPageIndex < this.totalTraitPages - 1) {
+                                this.traitPageIndex++;
+                                updatePanelButtons();
+                            }
+                        }
+                );
+                rightNextBtn.active = this.traitPageIndex < this.totalTraitPages - 1;
+                rightPanel.addChild(rightPanel.getWidth() - btnSize - margin, margin, rightNextBtn);
+            } else {
+                this.traitPageIndex = 0;
+                this.totalTraitPages = 1;
+                rightContentStartY = contentRelYNoPag;
+                traitsPerPage = perPageNoPag;
+            }
+
+            int traitColumnWidth = 0;
             if (!traits.isEmpty()) {
-                int traitHeight = 18;
-                int traitMargin = 2;
-                int currentTraitY = margin + headerHeight + margin;
-
-                int iconSize = 12;
-                int innerMargin = (traitHeight - iconSize) / 2;
-
-                // MAX WIDTH TRAIT PLATE (Calculate)
-                int maxTextWidth = 0;
-                for (RaceTrait trait : traits) {
-                    Component displayComponent = Component.literal(trait.getDisplayValue());
-                    int textW = this.font.width(displayComponent);
-                    if (textW > maxTextWidth) {
-                        maxTextWidth = textW;
+                if (compactTraits) {
+                    traitColumnWidth = traitHeight; // 18x18 icon-only squares
+                } else {
+                    int maxTextWidth = 0;
+                    for (RaceTrait trait : traits) {
+                        int textW = this.font.width(Component.literal(trait.getDisplayValue()));
+                        if (textW > maxTextWidth) {
+                            maxTextWidth = textW;
+                        }
                     }
+                    int calculatedPlateWidth = innerMargin + iconSize + innerMargin + maxTextWidth + innerMargin;
+                    int maxTraitColWidth = Math.max(traitHeight, (rightPanel.getWidth() - margin * 2) / 2 - 4);
+                    traitColumnWidth = Math.min(calculatedPlateWidth, maxTraitColWidth);
                 }
 
-                int calculatedPlateWidth = innerMargin + iconSize + innerMargin + maxTextWidth + innerMargin;
-                int maxAllowedWidth = rightPanel.getWidth() - (margin * 2);
-                int finalPlateWidth = Math.min(calculatedPlateWidth, maxAllowedWidth);
+                int startIdx = this.traitPageIndex * traitsPerPage;
+                int endIdx = Math.min(traits.size(), startIdx + traitsPerPage);
+                int currentTraitY = rightContentStartY;
 
-                // TODO: No center
-                int centeredX = rightPanel.getX() + (rightPanel.getWidth() - finalPlateWidth) / 2;
-
-                // CREATE TRAITS (MAX WIDTH)
-                for (RaceTrait trait : traits) {
+                for (int i = startIdx; i < endIdx; i++) {
+                    RaceTrait trait = traits.get(i);
                     Component displayComponent = Component.literal(trait.getDisplayValue());
 
                     TraitPlateWidget traitWidget = new TraitPlateWidget(
-                            centeredX,
+                            rightPanel.getX() + margin,
                             rightPanel.getY() + currentTraitY,
-                            finalPlateWidth, traitHeight,
+                            traitColumnWidth, traitHeight,
                             displayComponent,
                             TEXTURE_BACK, TEXTURE_WIDG,
                             trait.getIconU(), trait.getIconV(),
-                            FRColors.WHITE
+                            FRColors.WHITE,
+                            compactTraits
                     );
                     traitWidget.setTooltip(Tooltip.create(trait.getTooltip()));
 
-                    rightPanel.addChild(centeredX - rightPanel.getX(), currentTraitY, traitWidget);
+                    rightPanel.addChild(margin, currentTraitY, traitWidget);
                     this.activeTraitPlates.add(traitWidget);
-
                     currentTraitY += traitHeight + traitMargin;
                 }
+            }
+
+            // 3D PLAYER PREVIEW BOX (adaptive 65%-100% height, Tiled Nine-Slice background at 238,34)
+            int previewGap = traits.isEmpty() ? 0 : 6;
+            int previewRelX = margin + traitColumnWidth + previewGap;
+            int previewWidth = rightPanel.getWidth() - previewRelX - margin;
+            int fullPreviewHeight = this.panelHeight - rightContentStartY - margin;
+
+            // 65% height on normal screens, smoothly expanding up to 100% on compact GUI Scales (6-7)
+            float compactFactor = Math.max(0.0F, Math.min(1.0F, (235.0F - this.panelHeight) / 85.0F));
+            float heightRatio = 0.65F + (compactFactor * 0.35F);
+            int previewHeight = Math.max(24, (int) (fullPreviewHeight * heightRatio));
+
+            if (previewWidth >= 24 && previewHeight >= 24) {
+                this.activePreviewWidget = new RacePreviewWidget(
+                        rightPanel.getX() + previewRelX,
+                        rightPanel.getY() + rightContentStartY,
+                        previewWidth, previewHeight,
+                        TEXTURE_BACK,
+                        TEXTURE_BUTT,
+                        currentRace,
+                        this.previewYaw, this.previewPitch,
+                        this.previewNightMode,
+                        this.previewShowHitbox,
+                        this.previewPose
+                );
+                rightPanel.addChild(previewRelX, rightContentStartY, this.activePreviewWidget);
             }
 
             // PLATE "RACE STORY"
@@ -423,6 +560,10 @@ public class RaceSelectionScreen extends Screen {
                 );
                 centerPanel.addChild(headerRelX, subtitleRelY, centerPagination);
 
+                int actualStoryY = subtitleRelY + centerPagination.getHeight() + subtitleGap;
+                storyWidget.setY(centerPanel.getY() + actualStoryY);
+                centerPanel.addChild(margin, actualStoryY, storyWidget);
+
                 // BUTTON LEFT - story
                 ImageButton centerPrevBtn = new ImageButton(
                         0, 0, btnSize, btnSize,
@@ -450,9 +591,6 @@ public class RaceSelectionScreen extends Screen {
                 );
                 centerNextBtn.active = centerPageIndex < storyPages - 1;
                 centerPanel.addChild(centerPanel.getWidth() - btnSize - margin, margin, centerNextBtn);
-
-                // CARD "STORY"
-                centerPanel.addChild(margin, storyCardYWithPagination, storyWidget);
             } else {
                 // Shift story card up to replace pagination
                 int shiftedY = subtitleRelY;
@@ -477,6 +615,9 @@ public class RaceSelectionScreen extends Screen {
 
         leftPageIndex = 0;
         centerPageIndex = 0;
+        traitPageIndex = 0;
+        this.activeAbilityCards.clear();
+        this.savedAbilityCardPages.clear();
         updatePanelButtons();
 
         // Update Pagination
@@ -534,7 +675,9 @@ public class RaceSelectionScreen extends Screen {
         for (RaceAbility ability : allAbilities) {
             boolean hasItems = !ability.getDisplayItems().isEmpty();
             int baseHeight = AbilityCardWidget.estimateBaseHeight(ability, cardWidth, hasItems);
-            int totalLines = this.font.split(ability.getDescription(), textWidth).size();
+            int totalLines = AbilityCardWidget.wrapTextWithHyphens(
+                    this.font, ability.getDescription().getString(), textWidth - 2
+            ).size();
             int requiredFullHeight = baseHeight + (totalLines * this.font.lineHeight);
 
             // If this page already has a card and the new card does not fit completely, move it to the next page
@@ -604,6 +747,11 @@ public class RaceSelectionScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
 
+        // 0. Dota-style spinning of the 3D race preview model
+        if (this.activePreviewWidget != null && this.activePreviewWidget.mouseScrolled(mouseX, mouseY, delta)) {
+            return true;
+        }
+
         // 1. Scrolling inside cards (Priority 1)
         // Check ability cards (Left panel)
         for (AbilityCardWidget card : this.activeAbilityCards) {
@@ -662,7 +810,23 @@ public class RaceSelectionScreen extends Screen {
             }
         }
 
-        // 3. Standard screen scrolling
+        // 3. Scrolling trait pages (Right panel)
+        if (mouseX >= rightPanel.getX() && mouseX <= rightPanel.getX() + rightPanel.getWidth() &&
+                mouseY >= rightPanel.getY() && mouseY <= rightPanel.getY() + rightPanel.getHeight()) {
+            if (this.totalTraitPages > 1) {
+                if (delta > 0 && this.traitPageIndex > 0) {
+                    this.traitPageIndex--;
+                    updatePanelButtons();
+                    return true;
+                } else if (delta < 0 && this.traitPageIndex < this.totalTraitPages - 1) {
+                    this.traitPageIndex++;
+                    updatePanelButtons();
+                    return true;
+                }
+            }
+        }
+
+        // 4. Standard screen scrolling
         if (super.mouseScrolled(mouseX, mouseY, delta)) {
             return true;
         }
@@ -674,7 +838,7 @@ public class RaceSelectionScreen extends Screen {
 
         int padding = 5;
 
-        // 4. Race scrolling (Side global buttons)
+        // 5. Race scrolling (Side global buttons)
         // Left race button (previous race)
         if (mouseX >= this.globalLeftBtnX - padding && mouseX <= this.globalLeftBtnX + this.globalNavBtnSize + padding) {
             int direction = (int) Math.signum(delta);
@@ -690,5 +854,27 @@ public class RaceSelectionScreen extends Screen {
         }
 
         return false;
+    }
+
+    /**
+     * Forwards mouse drag events to the 3D race preview widget for smooth 360-degree rotation.
+     */
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (this.activePreviewWidget != null && this.activePreviewWidget.mouseDragged(mouseX, mouseY, button, dragX, dragY)) {
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    /**
+     * Releases manual 3D rotation when the mouse button is let go.
+     */
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (this.activePreviewWidget != null && this.activePreviewWidget.mouseReleased(mouseX, mouseY, button)) {
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 }

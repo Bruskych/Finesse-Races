@@ -20,6 +20,7 @@ import org.bruskych.finesse_races.gameplay.abilities.core.RaceAbility;
 import org.bruskych.remedy_core.client.gui.GuiRenderHelper;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -64,6 +65,20 @@ public class AbilityCardWidget extends AbstractWidget {
     }
 
     /**
+     * Returns the currently displayed description page index.
+     */
+    public int getCurrentPage() {
+        return this.currentPage;
+    }
+
+    /**
+     * Restores a previously viewed description page index, clamped to valid bounds.
+     */
+    public void setCurrentPage(int page) {
+        this.currentPage = Math.max(0, Math.min(page, Math.max(0, this.totalPages - 1)));
+    }
+
+    /**
      * Constructs a new AbilityCardWidget.
      * Calculates required dimensions, handles text wrapping, and determines pagination
      * based on the provided maximum allowed height.
@@ -86,7 +101,7 @@ public class AbilityCardWidget extends AbstractWidget {
         int textWidth = width - (innerPadding * 2);
 
         // Split text and load items
-        this.allLines = font.split(ability.getDescription(), textWidth);
+        this.allLines = wrapTextWithHyphens(font, ability.getDescription().getString(), textWidth - 2);
         this.displayItems = ability.getDisplayItems().stream().limit(MAX_DISPLAY_ITEMS).toList();
 
         // Check for items
@@ -305,7 +320,7 @@ public class AbilityCardWidget extends AbstractWidget {
                 int dotsX = this.getX() + this.width - innerPadding - dotsWidth;
 
                 // Scissor testing to cut off text that overlaps with the "..."
-                graphics.enableScissor(this.getX(), currentY, dotsX, currentY + font.lineHeight);
+                graphics.enableScissor(this.getX(), currentY, dotsX - 2, currentY + font.lineHeight);
                 graphics.drawString(font, allLines.get(i), this.getX() + innerPadding, currentY, FRColors.DARK_GRAY, false);
                 graphics.disableScissor();
 
@@ -317,6 +332,92 @@ public class AbilityCardWidget extends AbstractWidget {
             }
             currentY += font.lineHeight;
         }
+    }
+
+    /**
+     * Wraps description text to fit strictly within {@code maxWidth}, splitting overly long words
+     * cleanly with a hyphen ({@code -}) and avoiding awkward 1-2 character orphan tails on the next line.
+     */
+    public static List<FormattedCharSequence> wrapTextWithHyphens(Font font, String text, int maxWidth) {
+        List<FormattedCharSequence> result = new ArrayList<>();
+        if (text == null || text.isEmpty() || maxWidth <= 12) {
+            return result;
+        }
+
+        int hyphenWidth = font.width("-");
+        String[] paragraphs = text.split("\n", -1);
+
+        for (String paragraph : paragraphs) {
+            String[] words = paragraph.split(" ");
+            StringBuilder currentLine = new StringBuilder();
+
+            for (String word : words) {
+                if (word.isEmpty()) {
+                    continue;
+                }
+
+                // 1. Try appending to current line
+                String candidate = currentLine.isEmpty() ? word : currentLine + " " + word;
+                if (font.width(candidate) <= maxWidth) {
+                    currentLine.setLength(0);
+                    currentLine.append(candidate);
+                    continue;
+                }
+
+                // Flush current line before handling the word on a fresh line
+                if (!currentLine.isEmpty()) {
+                    result.add(FormattedCharSequence.forward(currentLine.toString(), net.minecraft.network.chat.Style.EMPTY));
+                    currentLine.setLength(0);
+                }
+
+                // 2. Fits on a fresh line by itself
+                if (font.width(word) <= maxWidth) {
+                    currentLine.append(word);
+                    continue;
+                }
+
+                // 3. Word is wider than the entire card -> split cleanly with hyphens (-)
+                String remaining = word;
+                while (font.width(remaining) > maxWidth) {
+                    int maxFitChars = 0;
+                    for (int i = 1; i <= remaining.length(); i++) {
+                        if (font.width(remaining.substring(0, i)) + hyphenWidth <= maxWidth) {
+                            maxFitChars = i;
+                        } else {
+                            break;
+                        }
+                    }
+
+                    // Safety fallback for extremely narrow widths
+                    if (maxFitChars < 2) {
+                        maxFitChars = Math.min(remaining.length(), 2);
+                    }
+
+                    // Pull split point slightly earlier so at least 3-4 characters carry over (no lone "я" orphan)
+                    int tailLen = remaining.length() - maxFitChars;
+                    int splitAt = maxFitChars;
+                    if (tailLen < 3 && remaining.length() >= 6) {
+                        splitAt = Math.max(3, Math.min(maxFitChars, remaining.length() - 3));
+                    }
+
+                    result.add(FormattedCharSequence.forward(
+                            remaining.substring(0, splitAt) + "-",
+                            net.minecraft.network.chat.Style.EMPTY
+                    ));
+                    remaining = remaining.substring(splitAt);
+                }
+
+                if (!remaining.isEmpty()) {
+                    currentLine.append(remaining);
+                }
+            }
+
+            if (!currentLine.isEmpty()) {
+                result.add(FormattedCharSequence.forward(currentLine.toString(), net.minecraft.network.chat.Style.EMPTY));
+            }
+        }
+
+        return result;
     }
 
     /**

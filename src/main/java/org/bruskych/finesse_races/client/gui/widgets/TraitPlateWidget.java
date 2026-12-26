@@ -27,6 +27,8 @@ public class TraitPlateWidget extends AbstractWidget {
     private final int iconV;
     private final int textColor;
 
+    private final boolean iconOnly;
+
     /**
      * Constructs a new TraitPlateWidget.
      *
@@ -44,12 +46,19 @@ public class TraitPlateWidget extends AbstractWidget {
     public TraitPlateWidget(int x, int y, int width, int height, Component message,
                             ResourceLocation textureBack, ResourceLocation textureWidgets,
                             int iconU, int iconV, int textColor) {
+        this(x, y, width, height, message, textureBack, textureWidgets, iconU, iconV, textColor, false);
+    }
+
+    public TraitPlateWidget(int x, int y, int width, int height, Component message,
+                            ResourceLocation textureBack, ResourceLocation textureWidgets,
+                            int iconU, int iconV, int textColor, boolean iconOnly) {
         super(x, y, width, height, message);
         this.textureBack = textureBack;
         this.textureWidgets = textureWidgets;
         this.iconU = iconU;
         this.iconV = iconV;
         this.textColor = textColor;
+        this.iconOnly = iconOnly;
     }
 
     /**
@@ -68,23 +77,26 @@ public class TraitPlateWidget extends AbstractWidget {
         );
 
         int iconSize = 12;
-        int innerMargin = (this.height - iconSize) / 2;
+        int innerMarginY = (this.height - iconSize) / 2;
+        int iconX = this.iconOnly
+                ? this.getX() + (this.width - iconSize) / 2
+                : this.getX() + innerMarginY;
 
         // TRAIT ICON
         graphics.blit(this.textureWidgets,
-                this.getX() + innerMargin,
-                this.getY() + innerMargin,
+                iconX,
+                this.getY() + innerMarginY,
                 this.iconU, this.iconV,
                 iconSize, iconSize,
                 256, 256
         );
 
-        Font font = Minecraft.getInstance().font;
-
-        // TEXT
-        int textStartX = this.getX() + innerMargin + iconSize + innerMargin;
-        int textY = this.getY() + (this.height - font.lineHeight) / 2 + 1;
-        graphics.drawString(font, this.getMessage(), textStartX, textY, this.textColor, false);
+        if (!this.iconOnly) {
+            Font font = Minecraft.getInstance().font;
+            int textStartX = this.getX() + innerMarginY + iconSize + innerMarginY;
+            int textY = this.getY() + (this.height - font.lineHeight) / 2 + 1;
+            graphics.drawString(font, this.getMessage(), textStartX, textY, this.textColor, false);
+        }
     }
 
     /**

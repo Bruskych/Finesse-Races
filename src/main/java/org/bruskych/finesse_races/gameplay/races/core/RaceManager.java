@@ -27,6 +27,10 @@ public class RaceManager {
     private static final Map<UUID, AbstractRace> SERVER_ACTIVE_PLAYERS = new ConcurrentHashMap<>();
     private static final Map<UUID, AbstractRace> CLIENT_ACTIVE_PLAYERS = new ConcurrentHashMap<>();
 
+    // Temporary client-only race override used while rendering the 3D preview on RaceSelectionScreen
+    private static volatile UUID clientPreviewPlayerUuid;
+    private static volatile AbstractRace clientPreviewRace;
+
     // Triggered once at startup (registers all available races)
     static {
         registerRace(new DwarfRace());
@@ -66,7 +70,22 @@ public class RaceManager {
         UUID uuid = player.getUUID();
         if (uuid == null) return null;
         boolean isClient = player.level() != null && player.level().isClientSide();
+        if (isClient && uuid.equals(clientPreviewPlayerUuid)) {
+            return clientPreviewRace;
+        }
         return (isClient ? CLIENT_ACTIVE_PLAYERS : SERVER_ACTIVE_PLAYERS).get(uuid);
+    }
+
+    // Temporarily overrides the race returned for a player on the client while rendering UI previews
+    public static void setClientPreviewRace(UUID playerUuid, AbstractRace race) {
+        clientPreviewPlayerUuid = playerUuid;
+        clientPreviewRace = race;
+    }
+
+    // Clears the temporary client UI preview race override
+    public static void clearClientPreviewRace() {
+        clientPreviewPlayerUuid = null;
+        clientPreviewRace = null;
     }
 
     // Loads a player's saved race from persistent NBT data into the active cache.
