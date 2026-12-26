@@ -35,6 +35,15 @@
   "race.finesse_races.alien.story": "TODO: История пришельцев...",
 
   "item.finesse_races.race_orb": "Сфера истоков",
+  "item.finesse_races.psychotropic_plasma": "Психотропная плазма",
+
+  "effect.finesse_races.pinned_gaze": "Прикованный взгляд",
+  "effect.finesse_races.pinned_gaze.desc": "Обездвиживает цель и заставляет её неотрывно смотреть на применившего. Мгновенно спадает при любом перемещении цели или после молока.",
+
+  "item.minecraft.potion.effect.pinned_gaze": "Зелье прикованного взгляда",
+  "item.minecraft.splash_potion.effect.pinned_gaze": "Взрывное зелье прикованного взгляда",
+  "item.minecraft.lingering_potion.effect.pinned_gaze": "Туманное зелье прикованного взгляда",
+  "item.minecraft.tipped_arrow.effect.pinned_gaze": "Стрела прикованного взгляда",
 
   "subtitles.finesse_races.enderian_water_damage": "Плоть горит в воде",
 

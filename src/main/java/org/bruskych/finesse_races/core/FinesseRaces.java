@@ -9,14 +9,13 @@ import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.config.ModConfig;
+import com.mojang.logging.LogUtils;
 
 import org.bruskych.finesse_races.common.network.FRNetwork;
+import org.bruskych.finesse_races.core.init.CreativeTabsInit;
 import org.bruskych.finesse_races.core.init.FineParticles;
 import org.bruskych.finesse_races.core.init.FineSounds;
-import org.bruskych.finesse_races.core.init.CreativeTabsInit;
 import org.bruskych.finesse_races.core.init.ItemsInit;
-
-import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
 
 

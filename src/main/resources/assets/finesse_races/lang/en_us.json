@@ -35,6 +35,15 @@
   "race.finesse_races.alien.story": "TODO: Alien story...",
 
   "item.finesse_races.race_orb": "Orb of races",
+  "item.finesse_races.psychotropic_plasma": "Psychotropic Plasma",
+
+  "effect.finesse_races.pinned_gaze": "Pinned Gaze",
+  "effect.finesse_races.pinned_gaze.desc": "Immobilizes the target and forces it to stare at the caster. Immediately breaks if the target is moved or cured with milk.",
+
+  "item.minecraft.potion.effect.pinned_gaze": "Potion of Pinned Gaze",
+  "item.minecraft.splash_potion.effect.pinned_gaze": "Splash Potion of Pinned Gaze",
+  "item.minecraft.lingering_potion.effect.pinned_gaze": "Lingering Potion of Pinned Gaze",
+  "item.minecraft.tipped_arrow.effect.pinned_gaze": "Arrow of Pinned Gaze",
 
   "subtitles.finesse_races.enderian_water_damage": "Flesh sizzles in water",
 

@@ -35,6 +35,15 @@
   "race.finesse_races.alien.story": "TODO: Príbeh mimozemšťanov...",
 
   "item.finesse_races.race_orb": "Sféra pôvodov",
+  "item.finesse_races.psychotropic_plasma": "Psychotropná plazma",
+
+  "effect.finesse_races.pinned_gaze": "Prikovaný pohľad",
+  "effect.finesse_races.pinned_gaze.desc": "Znehybní cieľ a prinúti ho uprene sa pozerať na toho, kto efekt použil. Okamžite zmizne, ak sa cieľ pohne alebo vypije mlieko.",
+
+  "item.minecraft.potion.effect.pinned_gaze": "Elixír prikovaného pohľadu",
+  "item.minecraft.splash_potion.effect.pinned_gaze": "Vrhací elixír prikovaného pohľadu",
+  "item.minecraft.lingering_potion.effect.pinned_gaze": "Doznievajúci elixír prikovaného pohľadu",
+  "item.minecraft.tipped_arrow.effect.pinned_gaze": "Šíp prikovaného pohľadu",
 
   "subtitles.finesse_races.enderian_water_damage": "Mäso syčí vo vode",
 
